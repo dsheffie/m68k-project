@@ -97,6 +97,25 @@ def name(s):
     return s.replace("-", "_").replace("&", "_")
 
 
+# Lisp's convention: a trailing p marks a predicate (evenp, mc-haltp,
+# long-readp, add-addr-modep1). These read as is_even, is_mc_halt, ... The
+# names in the spec that end in p but are not predicates end in one of these
+# words.
+NOT_PRED = {"group", "subgroup", "disp", "loop", "sp", "map", "app", "exp",
+            "temp", "tmp"}
+PRED = re.compile(r"^(.*?)p(\d*)$")
+
+
+def fname(f):
+    """A function's name: a predicate reads as is_<name>."""
+    last = re.split(r"[-&]", f)[-1]
+    m = PRED.match(f)
+    if m and len(last) >= 3 and re.sub(r"\d+$", "", last) not in NOT_PRED \
+            and m.group(1)[-1:] not in ("-", "&", ""):
+        return "is_" + name(m.group(1)) + m.group(2)
+    return name(f)
+
+
 def flat(e):
     """Render e on one line; returns (text, op) where op is its infix
     operator (for parenthesising) or None."""
@@ -133,7 +152,7 @@ def flat(e):
         if f == "if" and len(args) == 3:
             c, a, b = (paren(x, "?:") for x in args)
             return "%s ? %s : %s" % (c, a, b), "?:"
-        return "%s(%s)" % (name(f), ", ".join(flat(a)[0] for a in args)), None
+        return "%s(%s)" % (fname(f), ", ".join(flat(a)[0] for a in args)), None
     return "(%s)(%s)" % (flat(f)[0], ", ".join(flat(a)[0] for a in args)), None
 
 
@@ -168,7 +187,7 @@ def expr(e, col, base):
         return out
     if f in INFIX or f in ("not", "zerop", "sub1", "add1", "minus", "exp", "if"):
         return [s]
-    out = [name(f) + "("]
+    out = [fname(f) + "("]
     for i, a in enumerate(args):
         sub = expr(a, base + 4, base + 4)
         sub[-1] += "," if i < len(args) - 1 else ")"
@@ -259,9 +278,9 @@ def toplevel(out, e):
                                               body and body[0] not in ("if", "let")):
             # one-liner: a constant or a short expression
             cm = out.take_comments(e)
-            out.emit(0, "%s(%s) { return %s; }" % (name(e[1]), params, flat(body)[0]), cm)
+            out.emit(0, "%s(%s) { return %s; }" % (fname(e[1]), params, flat(body)[0]), cm)
         else:
-            out.emit(0, "%s(%s) {" % (name(e[1]), params))
+            out.emit(0, "%s(%s) {" % (fname(e[1]), params))
             stmt(out, body, 4)
             out.emit(0, "}")
         for h in hints:
