@@ -4,6 +4,7 @@
 #   docs/formal-spec/background.md  BACKGROUND.md
 #   docs/formal-spec/pla.md         pla/README.md
 #   docs/formal-spec/examples.md    EXAMPLES.md
+#   docs/formal-spec/lisp.md        LISP_PRIMER.md
 #   tools/pull_formal_spec.sh path/to/m68k-formal-spec
 set -eu
 SPEC=${1:?usage: tools/pull_formal_spec.sh path/to/m68k-formal-spec}
@@ -21,6 +22,7 @@ links() {
            -e "s#($BLOB)/[^/)]+/\.\./#\1/#g" \
            -e "s#\]\($BLOB/BACKGROUND\.md\)#](background.md)#g" \
            -e "s#\]\($BLOB/EXAMPLES\.md\)#](examples.md)#g" \
+           -e "s#\]\($BLOB/LISP_PRIMER\.md\)#](lisp.md)#g" \
            -e "s#\]\($BLOB/pla/README\.md\)#](pla.md)#g" "$1"
 }
 # Demote headings one level (outside code fences) to nest under the page title.
@@ -54,5 +56,10 @@ stamp() {
     links "$SPEC/EXAMPLES.md" ""
     stamp
 } > "$OUT/examples.md"
+
+{
+    links "$SPEC/LISP_PRIMER.md" ""
+    stamp
+} > "$OUT/lisp.md"
 
 echo "docs/formal-spec/ <- m68k-formal-spec $REV"
