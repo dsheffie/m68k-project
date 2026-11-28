@@ -31,8 +31,13 @@ theme:
 extra_css:
   - stylesheets/extra.css
 
+# Shows each ```lisp block next to a generated C-like reading.
+hooks:
+  - hooks/lisp_c.py
+
 markdown_extensions:
   - tables
+  - md_in_html
   - admonition
   - attr_list
   - pymdownx.details
