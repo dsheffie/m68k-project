@@ -27,3 +27,36 @@
 .core-fig .head { fill: var(--md-default-fg-color--light); }
 .md-typeset .core-fig figcaption { max-width: none; font-style: normal; font-size: .7rem;
   color: var(--md-default-fg-color--light); text-align: left; margin-top: .6em; }
+
+/* hooks/lisp_c.py: an Nqthm block and its generated C-like reading, side by
+   side on wide screens, stacked on narrow ones. */
+.md-typeset .lisp-c {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 1rem;
+  margin: 1em 0;
+}
+.md-typeset .lisp-c > div > .highlight,
+.md-typeset .lisp-c > div > pre {
+  margin-top: 0;
+}
+.md-typeset .lisp-c pre > code {
+  font-size: .72em;
+}
+.md-typeset .lisp-c-label {
+  margin: 0 0 .3em;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--md-default-fg-color--light);
+}
+@media screen and (max-width: 60em) {
+  .md-typeset .lisp-c {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A little more room for code than Material's 61rem default. */
+.md-grid {
+  max-width: 72rem;
+}

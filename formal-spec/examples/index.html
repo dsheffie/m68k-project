@@ -211,6 +211,8 @@
           
             
               
+                
+              
               <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
                 <div class="md-sidebar__scrollwrap">
                   <div class="md-sidebar__inner">
@@ -837,7 +839,9 @@
             
             
               
-              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" hidden>
                 <div class="md-sidebar__scrollwrap">
                   <div class="md-sidebar__inner">
                     
@@ -919,6 +923,8 @@
               <article class="md-content__inner md-typeset">
                 
                   
+  
+
 
 
 
@@ -964,6 +970,9 @@ The stack pointer gets An, then An is reloaded from the top of the stack,
 popping it. For <code>UNLK A7</code> (opword <code>4E5F</code>) the register being reloaded <em>is</em>
 the stack pointer.</p>
 <p><strong>What the specification says.</strong> Yu's definition:</p>
+<div class="lisp-c">
+<div>
+<p class="lisp-c-label">Nqthm, as written</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">(</span><span class="nv">defn</span><span class="w"> </span><span class="nv">unlk-ins</span><span class="w"> </span><span class="p">(</span><span class="nv">an</span><span class="w"> </span><span class="nv">s</span><span class="p">)</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nv">sp</span><span class="w"> </span><span class="p">(</span><span class="nv">read-an</span><span class="w"> </span><span class="p">(</span><span class="nv">l</span><span class="p">)</span><span class="w"> </span><span class="nv">an</span><span class="w"> </span><span class="nv">s</span><span class="p">)))</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nv">long-readp</span><span class="w"> </span><span class="nv">sp</span><span class="w"> </span><span class="p">(</span><span class="nv">mc-mem</span><span class="w"> </span><span class="nv">s</span><span class="p">))</span>
@@ -973,24 +982,42 @@ the stack pointer.</p>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">                  </span><span class="p">(</span><span class="nv">write-sp</span><span class="w"> </span><span class="p">(</span><span class="nv">add</span><span class="w"> </span><span class="p">(</span><span class="nv">l</span><span class="p">)</span><span class="w"> </span><span class="nv">sp</span><span class="w"> </span><span class="p">(</span><span class="nv">lsz</span><span class="p">))</span><span class="w"> </span><span class="nv">s</span><span class="p">))</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">      </span><span class="p">(</span><span class="nv">halt</span><span class="w"> </span><span class="p">(</span><span class="nv">read-signal</span><span class="p">)</span><span class="w"> </span><span class="nv">s</span><span class="p">))))</span>
 </code></pre></div>
+</div>
+<div>
+<p class="lisp-c-label">C-like reading (generated)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">unlk_ins</span><span class="p">(</span><span class="n">an</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="n">sp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">read_an</span><span class="p">(</span><span class="n">l</span><span class="p">(),</span><span class="w"> </span><span class="n">an</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">long_readp</span><span class="p">(</span><span class="n">sp</span><span class="p">,</span><span class="w"> </span><span class="n">mc_mem</span><span class="p">(</span><span class="n">s</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">write_an</span><span class="p">(</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">            </span><span class="n">l</span><span class="p">(),</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">            </span><span class="n">long_read</span><span class="p">(</span><span class="n">sp</span><span class="p">,</span><span class="w"> </span><span class="n">mc_mem</span><span class="p">(</span><span class="n">s</span><span class="p">)),</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">            </span><span class="n">an</span><span class="p">,</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">            </span><span class="n">write_sp</span><span class="p">(</span><span class="n">add</span><span class="p">(</span><span class="n">l</span><span class="p">(),</span><span class="w"> </span><span class="n">sp</span><span class="p">,</span><span class="w"> </span><span class="n">lsz</span><span class="p">()),</span><span class="w"> </span><span class="n">s</span><span class="p">));</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">halt</span><span class="p">(</span><span class="n">read_signal</span><span class="p">(),</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
 <p>The stack pointer is set to <code>An + 4</code> first. Then An is written with the long
 at the old An. For A7, the long read from memory is written last, so it is
 the final A7. A reference simulator of the 68040 does the same.</p>
 <p><strong>The flow, before the fix.</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>add    a7, a7, x0       ; SP &lt;- An
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ld.32  a7, 0(a7)        ; An &lt;- (SP)
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>addi   a7, a7, 4        ; SP &lt;- SP + 4
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>add    a7, a7, x0       ; SP &lt;- An
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ld.32  a7, 0(a7)        ; An &lt;- (SP)
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>addi   a7, a7, 4        ; SP &lt;- SP + 4
 </code></pre></div>
 <p>This order is right for every other An, but for A7 the <code>+ 4</code> runs after the
 load and lands on top of the loaded value.</p>
 <p><strong>The counterexample.</strong> The solver can pick any inputs, or we can pin them with
 <code>-p</code> to get a readable one:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$ prove_pla -v -p a7=0x2000 -p m32@0x2000=0x3000 unlk_a7.smt2 4e5f
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>counterexample for a7:
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  a7 = #x00002000
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  ccr = #x00
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  spec #x00003000 flow #x00003004
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>CEX a7
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$ prove_pla -v -p a7=0x2000 -p m32@0x2000=0x3000 unlk_a7.smt2 4e5f
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>counterexample for a7:
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  a7 = #x00002000
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>  ccr = #x00
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>  spec #x00003000 flow #x00003004
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>CEX a7
 </code></pre></div>
 <p>(<code>-v</code> prints every input register; the ones that are 0 are left out here.)</p>
 <p>A7 starts at 0x2000 and the long at 0x2000 is 0x3000. The specification
@@ -1004,58 +1031,81 @@ sane stack address. The generator threw it away essentially every time.
 Compiled code never uses it either: compilers unlink with the frame pointer
 (<code>UNLK A6</code>), which was correct all along.</p>
 <p><strong>The fix.</strong> Do the <code>+ 4</code> before the load, and load from <code>-4(a7)</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>add    a7, a7, x0       ; SP &lt;- An
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>addi   a7, a7, 4        ; SP &lt;- An + 4
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>ld.32  a7, -4(a7)       ; An &lt;- (old An): the last write
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>add    a7, a7, x0       ; SP &lt;- An
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>addi   a7, a7, 4        ; SP &lt;- An + 4
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>ld.32  a7, -4(a7)       ; An &lt;- (old An): the last write
 </code></pre></div>
 <p><strong>After the fix</strong>, with the same pins and with none:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$ prove_pla -p a7=0x2000 -p m32@0x2000=0x3000 unlk_a7.smt2 4e5f
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>PROVED
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>$ prove_pla unlk_a7.smt2 4e5f
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>PROVED
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>$ prove_pla -p a7=0x2000 -p m32@0x2000=0x3000 unlk_a7.smt2 4e5f
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>PROVED
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>$ prove_pla unlk_a7.smt2 4e5f
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>PROVED
 </code></pre></div>
 <h2 id="bug-2-jsr-a7-and-jsr-d16a7">Bug 2: JSR (A7) and JSR d16(A7)<a class="headerlink" href="#bug-2-jsr-a7-and-jsr-d16a7" title="Permanent link">&para;</a></h2>
 <p><strong>The instruction.</strong> <code>JSR &lt;ea&gt;</code> pushes the return address and jumps to the
 effective address. With <code>(A7)</code> or <code>d16(A7)</code> the address is computed from the
 stack pointer, which the push itself changes.</p>
 <p><strong>What the specification says.</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">(</span><span class="nv">defn</span><span class="w"> </span><span class="nv">jsr-ins</span><span class="w"> </span><span class="p">(</span><span class="nv">ins</span><span class="w"> </span><span class="nv">s</span><span class="p">)</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nv">jsr-addr-modep</span><span class="w"> </span><span class="nv">ins</span><span class="p">)</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">      </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nv">s&amp;addr</span><span class="w"> </span><span class="p">(</span><span class="nv">effec-addr</span><span class="w"> </span><span class="p">(</span><span class="nv">l</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nv">s_mode</span><span class="w"> </span><span class="nv">ins</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nv">s_rn</span><span class="w"> </span><span class="nv">ins</span><span class="p">)</span><span class="w"> </span><span class="nv">s</span><span class="p">)))</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">        </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nv">mc-haltp</span><span class="w"> </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="nv">s&amp;addr</span><span class="p">))</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">            </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="nv">s&amp;addr</span><span class="p">)</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">          </span><span class="p">(</span><span class="nv">jmp-mapping</span><span class="w"> </span><span class="p">(</span><span class="nb">cddr</span><span class="w"> </span><span class="nv">s&amp;addr</span><span class="p">)</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">                       </span><span class="p">(</span><span class="nv">push-sp</span><span class="w"> </span><span class="p">(</span><span class="nv">lsz</span><span class="p">)</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">                                </span><span class="p">(</span><span class="nv">mc-pc</span><span class="w"> </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="nv">s&amp;addr</span><span class="p">))</span>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">                                </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="nv">s&amp;addr</span><span class="p">)))))</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="p">(</span><span class="nv">halt</span><span class="w"> </span><span class="p">(</span><span class="nv">mode-signal</span><span class="p">)</span><span class="w"> </span><span class="nv">s</span><span class="p">)))</span>
+<div class="lisp-c">
+<div>
+<p class="lisp-c-label">Nqthm, as written</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">(</span><span class="nv">defn</span><span class="w"> </span><span class="nv">jsr-ins</span><span class="w"> </span><span class="p">(</span><span class="nv">ins</span><span class="w"> </span><span class="nv">s</span><span class="p">)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nv">jsr-addr-modep</span><span class="w"> </span><span class="nv">ins</span><span class="p">)</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">      </span><span class="p">(</span><span class="k">let</span><span class="w"> </span><span class="p">((</span><span class="nv">s&amp;addr</span><span class="w"> </span><span class="p">(</span><span class="nv">effec-addr</span><span class="w"> </span><span class="p">(</span><span class="nv">l</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nv">s_mode</span><span class="w"> </span><span class="nv">ins</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nv">s_rn</span><span class="w"> </span><span class="nv">ins</span><span class="p">)</span><span class="w"> </span><span class="nv">s</span><span class="p">)))</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">        </span><span class="p">(</span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nv">mc-haltp</span><span class="w"> </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="nv">s&amp;addr</span><span class="p">))</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">            </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="nv">s&amp;addr</span><span class="p">)</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">          </span><span class="p">(</span><span class="nv">jmp-mapping</span><span class="w"> </span><span class="p">(</span><span class="nb">cddr</span><span class="w"> </span><span class="nv">s&amp;addr</span><span class="p">)</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">                       </span><span class="p">(</span><span class="nv">push-sp</span><span class="w"> </span><span class="p">(</span><span class="nv">lsz</span><span class="p">)</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">                                </span><span class="p">(</span><span class="nv">mc-pc</span><span class="w"> </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="nv">s&amp;addr</span><span class="p">))</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">                                </span><span class="p">(</span><span class="nb">car</span><span class="w"> </span><span class="nv">s&amp;addr</span><span class="p">)))))</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="p">(</span><span class="nv">halt</span><span class="w"> </span><span class="p">(</span><span class="nv">mode-signal</span><span class="p">)</span><span class="w"> </span><span class="nv">s</span><span class="p">)))</span>
 </code></pre></div>
+</div>
+<div>
+<p class="lisp-c-label">C-like reading (generated)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">jsr_ins</span><span class="p">(</span><span class="n">ins</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">jsr_addr_modep</span><span class="p">(</span><span class="n">ins</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">        </span><span class="n">s_addr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">effec_addr</span><span class="p">(</span><span class="n">l</span><span class="p">(),</span><span class="w"> </span><span class="n">s_mode</span><span class="p">(</span><span class="n">ins</span><span class="p">),</span><span class="w"> </span><span class="n">s_rn</span><span class="p">(</span><span class="n">ins</span><span class="p">),</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">mc_haltp</span><span class="p">(</span><span class="n">car</span><span class="p">(</span><span class="n">s_addr</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">car</span><span class="p">(</span><span class="n">s_addr</span><span class="p">);</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">jmp_mapping</span><span class="p">(</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">                </span><span class="n">cddr</span><span class="p">(</span><span class="n">s_addr</span><span class="p">),</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">                </span><span class="n">push_sp</span><span class="p">(</span><span class="n">lsz</span><span class="p">(),</span><span class="w"> </span><span class="n">mc_pc</span><span class="p">(</span><span class="n">car</span><span class="p">(</span><span class="n">s_addr</span><span class="p">)),</span><span class="w"> </span><span class="n">car</span><span class="p">(</span><span class="n">s_addr</span><span class="p">)));</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">halt</span><span class="p">(</span><span class="n">mode_signal</span><span class="p">(),</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
 <p>The effective address comes first (<code>effec-addr</code>), from the state before the
 push. Then the return address is pushed (<code>push-sp</code>), and the jump goes to
 the address computed first. The target is therefore the old A7 (plus d16).
 The reference simulator agrees.</p>
 <p><strong>The flow, before the fix.</strong> For <code>JSR (A7)</code> (opword <code>4E97</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>gpushr a7, 2            ; A7 &lt;- A7 - 4; (A7) &lt;- return address
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>gjr    a7, 0            ; jump to A7
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>gpushr a7, 2            ; A7 &lt;- A7 - 4; (A7) &lt;- return address
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>gjr    a7, 0            ; jump to A7
 </code></pre></div>
 <p>and for <code>JSR d16(A7)</code> (opword <code>4EAF</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>gpushr a7, 4
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>gjr    a7, {d16}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>gpushr a7, 4
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>gjr    a7, {d16}
 </code></pre></div>
 <p>The jump reads A7 after the push has moved it down by 4.</p>
 <p><strong>The counterexample.</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$ prove_pla -v -p a7=0x2000 jsr_a7.smt2 4e97
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>counterexample for pc:
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>  a7 = #x00002000
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>  ccr = #x00
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>  spec #x00002000 flow #x00001ffc
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>CEX pc
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>$ prove_pla -v -p a7=0x2000 jsr_d16_a7.smt2 4eaf ffff
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>counterexample for pc:
-<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>  a7 = #x00002000
-<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>  ccr = #x00
-<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>  spec #x00001fff flow #x00001ffb
-<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>CEX pc
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$ prove_pla -v -p a7=0x2000 jsr_a7.smt2 4e97
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>counterexample for pc:
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>  a7 = #x00002000
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  ccr = #x00
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>  spec #x00002000 flow #x00001ffc
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>CEX pc
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>$ prove_pla -v -p a7=0x2000 jsr_d16_a7.smt2 4eaf ffff
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>counterexample for pc:
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>  a7 = #x00002000
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>  ccr = #x00
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>  spec #x00001fff flow #x00001ffb
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>CEX pc
 </code></pre></div>
 <p>The specification jumps to 0x2000; the flow jumps to 0x1ffc, into the return
 address it just pushed. With <code>JSR -1(A7)</code> (d16 = <code>FFFF</code>) the target should
@@ -1068,17 +1118,17 @@ data apart. A program that jumps to its own stack pointer could not be
 generated, and no compiler produces one.</p>
 <p><strong>The fix.</strong> For these two forms only, compute the target into a temporary
 first:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>add    x27, a7, x0      ; (addi x27, a7, d16 for d16(A7))
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>gpushr a7, 2
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>gjr    x27, 0
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>add    x27, a7, x0      ; (addi x27, a7, d16 for d16(A7))
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>gpushr a7, 2
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>gjr    x27, 0
 </code></pre></div>
 <p>Every other JSR keeps its two-uop flow.</p>
 <p><strong>After the fix</strong>, all 132 comparable JSR and UNLK instances in the sweep
 prove, these included:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$ prove_pla jsr_a7.smt2 4e97
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>PROVED
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>$ prove_pla jsr_d16_a7.smt2 4eaf ffff
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>PROVED
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$ prove_pla jsr_a7.smt2 4e97
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>PROVED
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>$ prove_pla jsr_d16_a7.smt2 4eaf ffff
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>PROVED
 </code></pre></div>
 <p><strong>On the core.</strong> Each bug now has a directed test that fails on the old core
 and passes on the fixed one:</p>
@@ -1100,8 +1150,8 @@ generated program.</p>
 <h2 id="what-a-passing-proof-looks-like">What a passing proof looks like<a class="headerlink" href="#what-a-passing-proof-looks-like" title="Permanent link">&para;</a></h2>
 <p><code>ADD.L 16(A0),D1</code> (<code>D2A8 0010</code>): the flow loads the long at A0+16, adds it to
 D1 and sets X N Z V C.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$ prove_pla add.smt2 d2a8 0010
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>PROVED
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>$ prove_pla add.smt2 d2a8 0010
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>PROVED
 </code></pre></div>
 <p>That one line is a statement about every possible input: no value of A0, D1,
 the condition codes or the memory at A0+16 makes the flow and the
@@ -1109,8 +1159,8 @@ specification differ in any register, flag, memory byte or the next pc.</p>
 <h3 id="a-proof-with-the-multiply-abstracted">A proof with the multiply abstracted<a class="headerlink" href="#a-proof-with-the-multiply-abstracted" title="Permanent link">&para;</a></h3>
 <p><code>MULS.W (A0)+,D1</code> (<code>C3D8</code>): load a word, bump A0 by 2, and multiply 16 x 16
 -&gt; 32, signed.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$ prove_pla muls.smt2 c3d8
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>PROVED abstracted: mul16s,mul32s
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>$ prove_pla muls.smt2 c3d8
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>PROVED abstracted: mul16s,mul32s
 </code></pre></div>
 <p>SMT solvers are poor at showing that two different multiplier circuits
 compute the same product. Yu's specification multiplies the magnitudes and
@@ -1156,8 +1206,13 @@ and quotients were not checked bit for bit.</p>
 
 
 
+  
+  
 
 
+
+
+  
 
 
 
