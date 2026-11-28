@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://dsheffie.github.io/m68k-project/formal-spec/pla/">
       
       
-        <link rel="prev" href="../background/">
+        <link rel="prev" href="../lisp/">
       
       
         <link rel="next" href="../examples/">
@@ -333,6 +333,8 @@
       
         
       
+        
+      
     
     
     
@@ -402,6 +404,34 @@
     
   
     Background
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../lisp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enough Lisp to read it
   
 
     
@@ -497,6 +527,17 @@
     <span class="md-ellipsis">
       
         Multiply and divide
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lowered-flows-and-millicode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lowered flows and millicode
       
     </span>
   </a>
@@ -831,6 +872,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#lowered-flows-and-millicode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lowered flows and millicode
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -929,6 +981,23 @@ multiplier is not where a flow goes wrong, so the proofs abstract it:</p>
 <p>The user state is SR = 0 (user, interrupt level 0), the pc is the lift's
 <code>CODE</code> (0x00F01000), and each query has a 60 s limit (<code>PROVE_TIMEOUT_MS</code>;
 <code>run_pla.py</code> passes 30 s).</p>
+<h2 id="lowered-flows-and-millicode">Lowered flows and millicode<a class="headerlink" href="#lowered-flows-and-millicode" title="Permanent link">&para;</a></h2>
+<p>By default the PLA rows are proved as the table holds them. <code>-L</code> proves the
+flows the front end actually issues (<code>fe68k_scope.hh</code> in the m68k checkout:
+<code>lower</code>, the MOVEM sequencer, <code>chunk_flow</code>); <code>-Lfold</code> adds <code>fold_bwb</code>
+(base-update folding), <code>-Lmis</code> adds <code>split_mis</code> (misaligned accesses in byte
+pieces). Pass <code>--flags=-L</code> (with the <code>=</code>) to <code>run_pla.py</code>.</p>
+<p>Millicode opwords (and, with <code>-L</code>, MOVEM) are proved by running the routine
+symbolically from its entry: x1 holds the opword, x2 / x3 the 8 bytes after it
+(the given words, then the memory the spec reads), x4 the brief-format
+fall-through, gpc the instruction's pc. Branches fork, paths merge at the same
+micro-pc. Every exit is compared with the spec, and so is the exception path
+(zero divide: vector 5, TRAPV: vector 7). <code>brk</code> paths, where the core stops,
+are excluded and noted. An opword with no routine is <code>UNHANDLED no millicode
+routine</code>.</p>
+<p>DIVx.L with a 64-bit dividend (the bit-serial <code>divl</code> routine) times out:
+equating a shift-and-subtract loop with one division is a divider-equivalence
+proof that needs a loop invariant this tool does not have.</p>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
 <p><code>prove_pla LIFT.smt2 HEX...</code> prints one of:</p>
 <ul>
@@ -953,15 +1022,18 @@ multiplier is not where a flow goes wrong, so the proofs abstract it:</p>
 <li><code>gen_a7.py OUT.json [N]</code>: every PLA opword where A7 can be both an operand
   and moved by the instruction (A7 in an EA, A7 as an index, LINK / UNLK / PEA
   / JSR / BSR / RTS).</li>
-<li><code>run_pla.py IN.json OUT.jsonl [-j N]</code>: proves a set in parallel, resumably.</li>
+<li><code>gen_mc.py OUT.json [N]</code>: every millicode opword, MULx.L / DIVx.L and the
+  CCR immediates with extension words built from valid fields.</li>
+<li><code>run_pla.py IN.json OUT.jsonl [-j N] [--flags=-L]</code>: proves a set in
+  parallel, resumably.</li>
 </ul>
 <p>The generators find the uisa checkout and the front end's opword map through
 <code>UISA_DIR</code> and <code>PLA_FMAP</code> (<code>paths.py</code>; the defaults are the sibling checkouts
-<code>../../uisa</code> and <code>../../m68k</code>). The Makefile takes <code>UISA</code>, <code>Z3</code> and <code>BZLA</code> (the z3 and Bitwuzla install
+<code>../../uisa</code> and <code>../../m68k</code>). The Makefile takes <code>UISA</code>, <code>M68K</code> (its <code>uisa.h</code> must match uisa's), <code>Z3</code> and <code>BZLA</code> (the z3 and Bitwuzla install
 prefixes; both default to <code>/opt/homebrew</code>).</p>
 <p>See <a href="../examples/">../EXAMPLES.md</a> for worked examples.</p>
 <hr />
-<p><em>Pulled from <a href="https://github.com/dsheffie/m68k-formal-spec/tree/25c78ca">dsheffie/m68k-formal-spec</a> 25c78ca.</em></p>
+<p><em>Pulled from <a href="https://github.com/dsheffie/m68k-formal-spec/tree/d91d709">dsheffie/m68k-formal-spec</a> d91d709.</em></p>
 
 
 
