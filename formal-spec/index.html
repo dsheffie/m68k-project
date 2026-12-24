@@ -980,8 +980,9 @@ and FPU, and illegal modes. It has no exceptions, interrupts, MMU or caches.</p>
 <h3 id="status">Status<a class="headerlink" href="#status" title="Permanent link">&para;</a></h3>
 <p>About 6,000 random instructions lifted and checked against the spec run
 concretely, with no disagreements; z3 reads the printed SMT-LIB as the
-evaluator does. <code>make check</code> reruns a sample. Needs Python 3 and the <code>z3</code>
-binary on PATH.</p>
+evaluator does. <code>make check</code> reruns a sample. Needs Python 3, CMake and a C++20
+compiler: the first run downloads and builds z3 at a pinned version
+(<code>solvers/CMakeLists.txt</code>); an installed z3 is not used.</p>
 <h3 id="proving-the-68k-cores-flows">Proving the 68k core's flows<a class="headerlink" href="#proving-the-68k-cores-flows" title="Permanent link">&para;</a></h3>
 <p><code>pla/</code> proves the 68k core's micro-op flows against this lift, one
 instruction at a time (<code>pla/README.md</code>). <a href="examples/">EXAMPLES.md</a> walks
@@ -1005,7 +1006,7 @@ header, "Copyright (C) 1994 by Yuan Yu ... placed in the public domain").</p>
   microprocessor</em>, JACM 43(1), 1996.
 - Y. Yu, PhD thesis, UT Austin, 1992 (TR-93-09).</p>
 <hr />
-<p><em>Pulled from <a href="https://github.com/dsheffie/m68k-formal-spec/tree/d91d709">dsheffie/m68k-formal-spec</a> d91d709.</em></p>
+<p><em>Pulled from <a href="https://github.com/dsheffie/m68k-formal-spec/tree/f7a9192">dsheffie/m68k-formal-spec</a> f7a9192.</em></p>
 
 
 

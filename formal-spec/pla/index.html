@@ -1029,11 +1029,13 @@ proof that needs a loop invariant this tool does not have.</p>
 </ul>
 <p>The generators find the uisa checkout and the front end's opword map through
 <code>UISA_DIR</code> and <code>PLA_FMAP</code> (<code>paths.py</code>; the defaults are the sibling checkouts
-<code>../../uisa</code> and <code>../../m68k</code>). The Makefile takes <code>UISA</code>, <code>M68K</code> (its <code>uisa.h</code> must match uisa's), <code>Z3</code> and <code>BZLA</code> (the z3 and Bitwuzla install
-prefixes; both default to <code>/opt/homebrew</code>).</p>
+<code>../../uisa</code> and <code>../../m68k</code>). The Makefile takes <code>UISA</code> and <code>M68K</code> (its <code>uisa.h</code> must match uisa's). It builds
+z3 and Bitwuzla itself, at the versions pinned in <code>../solvers/CMakeLists.txt</code>
+(needs CMake, meson, ninja, a C++20 compiler, GMP and MPFR); installed ones are
+not used.</p>
 <p>See <a href="../examples/">../EXAMPLES.md</a> for worked examples.</p>
 <hr />
-<p><em>Pulled from <a href="https://github.com/dsheffie/m68k-formal-spec/tree/d91d709">dsheffie/m68k-formal-spec</a> d91d709.</em></p>
+<p><em>Pulled from <a href="https://github.com/dsheffie/m68k-formal-spec/tree/f7a9192">dsheffie/m68k-formal-spec</a> f7a9192.</em></p>
 
 
 
