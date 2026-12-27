@@ -7,26 +7,6 @@
   white-space: pre-wrap;
 }
 
-/* Core block diagram (docs/core.md): inline SVG drawn with the theme's
-   colours, so it follows the light/dark toggle. */
-.md-typeset .core-fig { margin: 1.5em 0; width: 100%; display: block; overflow-x: auto; }
-.core-fig svg { width: 100%; min-width: 760px; height: auto; display: block;
-  font-family: var(--md-text-font-family, sans-serif); }
-.core-fig text { fill: var(--md-default-fg-color); font-size: 12px; text-anchor: middle; }
-.core-fig .t { font-weight: 700; font-size: 13px; }
-.core-fig .s { fill: var(--md-default-fg-color--light); font-size: 11.5px; }
-.core-fig .g { font-weight: 700; font-size: 12.5px; }
-.core-fig .n { fill: var(--md-default-fg-color--light); }
-.core-fig .box { fill: var(--md-code-bg-color); stroke: var(--md-default-fg-color--light); stroke-width: 1.2; }
-.core-fig .stage { fill: none; stroke: var(--md-primary-fg-color); stroke-width: 1; opacity: .4; }
-.core-fig .wire { fill: none; stroke: var(--md-default-fg-color--light); stroke-width: 1.4;
-  marker-end: url(#core-arr); }
-.core-fig .dash { stroke-dasharray: 4 3; }
-.core-fig .bus { fill: none; stroke: var(--md-default-fg-color--light); stroke-width: 1.4; }
-.core-fig .head { fill: var(--md-default-fg-color--light); }
-.md-typeset .core-fig figcaption { max-width: none; font-style: normal; font-size: .7rem;
-  color: var(--md-default-fg-color--light); text-align: left; margin-top: .6em; }
-
 /* hooks/lisp_c.py: an Nqthm block and its generated C-like reading, side by
    side on wide screens, stacked on narrow ones. */
 .md-typeset .lisp-c {
