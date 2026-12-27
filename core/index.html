@@ -993,6 +993,25 @@ uisa's FP extension exposes to millicode.</p>
 rest are documented in the <a href="../uisa/reference/">uisa reference</a>.</p>
 <h2 id="the-pipeline">The pipeline<a class="headerlink" href="#the-pipeline" title="Permanent link">&para;</a></h2>
 <figure class="core-fig" markdown="0">
+<style>
+.md-typeset .core-fig { margin: 1.5em 0; width: 100%; display: block; overflow-x: auto; }
+.core-fig svg { width: 100%; min-width: 760px; height: auto; display: block;
+  font-family: var(--md-text-font-family, sans-serif); }
+.core-fig text { fill: var(--md-default-fg-color); font-size: 12px; text-anchor: middle; }
+.core-fig .t { font-weight: 700; font-size: 13px; }
+.core-fig .s { fill: var(--md-default-fg-color--light); font-size: 11.5px; }
+.core-fig .g { font-weight: 700; font-size: 12.5px; }
+.core-fig .n { fill: var(--md-default-fg-color--light); }
+.core-fig .box { fill: var(--md-code-bg-color); stroke: var(--md-default-fg-color--light); stroke-width: 1.2; }
+.core-fig .stage { fill: none; stroke: var(--md-primary-fg-color); stroke-width: 1; opacity: .4; }
+.core-fig .wire { fill: none; stroke: var(--md-default-fg-color--light); stroke-width: 1.4;
+  marker-end: url(#core-arr); }
+.core-fig .dash { stroke-dasharray: 4 3; }
+.core-fig .bus { fill: none; stroke: var(--md-default-fg-color--light); stroke-width: 1.4; }
+.core-fig .head { fill: var(--md-default-fg-color--light); }
+.md-typeset .core-fig figcaption { max-width: none; font-style: normal; font-size: .7rem;
+  color: var(--md-default-fg-color--light); text-align: left; margin-top: .6em; }
+</style>
 <svg viewBox="0 0 1000 1266" role="img" aria-labelledby="core-fig-title core-fig-desc" xmlns="http://www.w3.org/2000/svg">
 <title id="core-fig-title">The core's pipeline in 68k mode</title>
 <desc id="core-fig-desc">One row per pipeline stage: two fetch, two length, two align and four decode stages, then rename, queue, schedule, three execute stages, commit and store. The units are drawn in the stages they occupy.</desc>
