@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, and the q800sim reference simulator.">
+        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, the wombat33 Quadra 800 on an FPGA, and the q800sim reference simulator.">
       
       
       
@@ -292,6 +292,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wombat33/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    wombat33
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../q800sim/" class="md-nav__link">
         
   
@@ -346,7 +373,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -368,14 +395,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -544,7 +571,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -566,14 +593,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1099,7 +1126,7 @@
 
 
 <h1 id="reference-generated">Reference (generated)<a class="headerlink" href="#reference-generated" title="Permanent link">&para;</a></h1>
-<p>Spec version <strong>0.1-draft</strong>. 749 concrete instruction variants.</p>
+<p>Spec version <strong>0.1-draft</strong>. 761 concrete instruction variants.</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1289,6 +1316,11 @@
 <td>signed</td>
 </tr>
 <tr>
+<td>MV</td>
+<td><code>op[31:26]</code> <code>dir[25:25]</code> <code>rsv[24:20]</code> <code>rs1[19:14]</code> <code>rs2[13:8]</code> <code>sp[7:6]</code> <code>sz[5:4]</code> <code>imm[3:0]</code></td>
+<td>signed</td>
+</tr>
+<tr>
 <td>S</td>
 <td><code>op[31:26]</code> <code>rd[25:20]</code> <code>rs1[19:14]</code> <code>fn[13:8]</code> <code>imm[7:0]</code></td>
 <td>unsigned</td>
@@ -1380,7 +1412,7 @@
 <td>PROBER</td>
 <td>PROBEW</td>
 <td>SYS</td>
-<td>BF</td>
+<td>LD32F</td>
 </tr>
 <tr>
 <td><strong>40</strong></td>
@@ -1962,7 +1994,7 @@
 <tr>
 <td><code>bfextu</code></td>
 <td>R</td>
-<td>BF fn=0</td>
+<td>ALU fn=96</td>
 <td>rd, rs1, rs2</td>
 <td><code>r = BF_EXTU(a, b);</code></td>
 <td>Extract the field described by rs2 (offset 4:0, width 9:5), zero-extended.</td>
@@ -1970,7 +2002,7 @@
 <tr>
 <td><code>bfexts</code></td>
 <td>R</td>
-<td>BF fn=1</td>
+<td>ALU fn=97</td>
 <td>rd, rs1, rs2</td>
 <td><code>r = BF_EXTS(a, b);</code></td>
 <td></td>
@@ -1978,7 +2010,7 @@
 <tr>
 <td><code>bfffo</code></td>
 <td>R</td>
-<td>BF fn=2</td>
+<td>ALU fn=98</td>
 <td>rd, rs1, rs2</td>
 <td><code>r = BF_FFO(a, b);</code></td>
 <td>Offset of the first 1 bit in the field, or offset+width if none (68k BFFFO).</td>
@@ -3072,6 +3104,13 @@ Syntax: <code>ld.32.gd rd, disp(rs1)</code>; stores take the data register in th
 <td></td>
 </tr>
 <tr>
+<td><code>ld.32.f</code></td>
+<td>LD32F</td>
+<td>load</td>
+<td>4</td>
+<td>As ld.32, and N = bit 31 of the value, Z = (value == 0), V = C = 0; X unaffected (68k MOVE.L's flags).</td>
+</tr>
+<tr>
 <td><code>st.8</code></td>
 <td>ST8</td>
 <td>store</td>
@@ -3154,6 +3193,20 @@ Syntax: <code>ld.32.gd rd, disp(rs1)</code>; stores take the data register in th
 <td>cas</td>
 <td>4</td>
 <td></td>
+</tr>
+<tr>
+<td><code>mov16</code></td>
+<td>CAS</td>
+<td>mov16</td>
+<td>16</td>
+<td>Line move: copy the 16-byte line at (rs1 + imm) &amp; ~15 to the line at rs2 &amp; ~15. One non-speculative access, as cas; 68k MOVE16 on the PLA path.</td>
+</tr>
+<tr>
+<td><code>mov16r</code></td>
+<td>CAS</td>
+<td>mov16</td>
+<td>16</td>
+<td>Line move: copy the 16-byte line at rs2 &amp; ~15 to the line at (rs1 + imm) &amp; ~15.</td>
 </tr>
 <tr>
 <td><code>probe.r</code></td>
@@ -3418,8 +3471,14 @@ Syntax: <code>ld.32.gd rd, disp(rs1)</code>; stores take the data register in th
 <tr>
 <td>0x24</td>
 <td><code>fpused</code></td>
+<td><code>0x0000000f</code></td>
+<td>Bit 0: the FPU has been used since its last reset (68040 FSAVE: an idle frame; clear: a null frame). Bits 3:1: what the next FSAVE reports, cleared by the next FP instruction: 1 an unimplemented operation, 2 an unsupported data type, 3 its source is packed decimal. Not 68k-visible.</td>
+</tr>
+<tr>
+<td>0x25</td>
+<td><code>rsto</code></td>
 <td><code>0x00000001</code></td>
-<td>Bit 0: the FPU has been used since its last reset (68040 FSAVE: an idle frame; clear: a null frame). Not 68k-visible.</td>
+<td>Bit 0 drives the processor's reset output (68040 RSTO, asserted while 1). The RESET instruction's millicode holds it for at least 512 cycles; nothing in the processor is reset by it.</td>
 </tr>
 <tr>
 <td>0x40</td>
@@ -3556,7 +3615,7 @@ Syntax: <code>ld.32.gd rd, disp(rs1)</code>; stores take the data register in th
 <li><code>x2</code>: millicode PC</li>
 </ul>
 <hr />
-<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/6aa5291">dsheffie/uisa</a> 6aa5291 (wip/m68k-fp1).</em></p>
+<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/83a5f9c">dsheffie/uisa</a> 83a5f9c (main).</em></p>
 
 
 

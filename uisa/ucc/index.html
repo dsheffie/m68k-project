@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, and the q800sim reference simulator.">
+        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, the wombat33 Quadra 800 on an FPGA, and the q800sim reference simulator.">
       
       
       
@@ -292,6 +292,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wombat33/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    wombat33
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../q800sim/" class="md-nav__link">
         
   
@@ -346,7 +373,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -368,14 +395,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -544,7 +571,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -566,14 +593,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1010,12 +1037,13 @@ dominators, dominance frontiers, liveness-pruned phi placement, renaming
 along the dominator tree) and optimizes it. The back end selects uisa
 instructions, allocates registers for the whole program at once while the
 code is still in SSA, and only then takes it out of SSA with parallel copies.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>make compiler                       # CMake build into build/compiler (needs flex, bison 3, z3, python3 + PyYAML)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>make compiler                       # CMake build into build/compiler (needs flex, bison 3, python3 + PyYAML)
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>build/compiler/ucc [-o out.s] [-v] [--dump-tac] [-O0|-O2] [--rlimit n] file.c
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python3 compiler/tests/test_ucc.py [iterations [name]]  # compiler tests (also run by `make`)
 </code></pre></div>
-<p>z3 is found under <code>/opt/local</code> (MacPorts: <code>sudo port install z3</code>),
-<code>/opt/homebrew</code> or <code>/usr/local</code>. <code>-v</code> prints the size of the allocation
+<p>The first build downloads z3 (a pinned version, <code>Z3_VERSION</code> in
+<code>CMakeLists.txt</code>) and builds it, which needs a C++20 compiler and takes some
+minutes; an installed z3 is not used. <code>-v</code> prints the size of the allocation
 problem, the move cost z3 reached, the greedy allocation's cost and the z3
 resource units used.</p>
 <p>Millicode written in C lives in <code>millicode/*.c</code>. When a <code>.c</code> file is listed in
@@ -1607,7 +1635,7 @@ runs longer than 5 s natively or 500M ISS steps.</p>
   only.</li>
 </ul>
 <hr />
-<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/6aa5291">dsheffie/uisa</a> 6aa5291 (wip/m68k-fp1).</em></p>
+<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/83a5f9c">dsheffie/uisa</a> 83a5f9c (main).</em></p>
 
 
 

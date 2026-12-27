@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, and the q800sim reference simulator.">
+        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, the wombat33 Quadra 800 on an FPGA, and the q800sim reference simulator.">
       
       
       
@@ -292,6 +292,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wombat33/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    wombat33
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../q800sim/" class="md-nav__link">
         
   
@@ -346,7 +373,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -368,14 +395,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -544,7 +571,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -566,14 +593,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1157,6 +1184,12 @@ the old operand, so CAS is a short PLA flow with nothing conditional. TAS and
 CAS2 use locked sequences: <code>ldl.*</code> begins one, <code>stu.*</code> or <code>unlock</code> ends it.
 All of these execute non-speculatively at the head of the ROB. The machine is
 single-core, so locking only has to exclude DMA.</p>
+<p>MOVE16 has <code>mov16</code> and <code>mov16r</code>: one access that reads a whole 16-byte line
+and writes it over another (the low 4 address bits are ignored), with the
+displacement on the source (<code>mov16</code>) or the destination (<code>mov16r</code>), so every
+MOVE16 form is one of them first in its flow, followed by its
+postincrements. Like <code>cas</code> it executes non-speculatively at the head of the
+ROB; a fault on either side writes nothing.</p>
 <p>Stores can write back their base register: <code>st.&lt;w&gt;.pre</code> stores to <code>rs1 + imm</code>
 and sets <code>rd</code> to that address, <code>st.&lt;w&gt;.post</code> stores to <code>rs1</code> and sets <code>rd</code> to
 <code>rs1 + imm</code>. <code>rd</code> is tied to <code>rs1</code>, so each is two register reads and one
@@ -1243,11 +1276,12 @@ FMOVE.X / FMOVEM.X (<code>millicode/fpd_num.h</code>, q800sim's <code>to_d</code
 exactly). <code>millicode/fpd.c</code> implements FPU-gen, FScc / FDBcc / FTRAPcc,
 FBcc, FSAVE and FRESTORE on them (see its header): NaN operands are handled
 in software before any FP op runs, as q800sim does before calling
-SoftFloat. The transcendentals, FMOD / FREM and packed decimal are not
-there yet (<code>brk 30</code> / <code>brk 31</code>). Extended precision is double everywhere:
+SoftFloat. The transcendentals, FMOD / FREM, FSINCOS and packed decimal
+trap to the operating system's software, as on a 68040 (vectors 11 and 55,
+FSAVE's frames for them). Extended precision is double everywhere:
 every load of an extended value is rounded to a double (FMOVE.X to nearest,
 FMOVEM.X with the FPCR's rounding mode, as q800sim). CSRs <code>fpcr fpsr fpiar</code> are the 68881's registers; <code>fpused</code> is the
-FSAVE frame state (null until the FPU is used).</p>
+FSAVE frame state (null until the FPU is used; what a trap left for it).</p>
 <p>The model (<code>model/uisa_machine.cc</code> <code>fpop</code>) computes the FP ops with the
 host's arithmetic and fenv, the NaN rules applied explicitly; its flags are
 an AArch64 host's (tininess before rounding), plus UF for an exact subnormal
@@ -1260,10 +1294,9 @@ engine and the shadow leave coprocessor-1 instructions to the host.</p>
 <li>Whether the 68040 table walk is hardware (from the rv64core/superdupersparc
   walker) or a millicode TLB refill using <code>probe</code> and a TLB-write operation
   not yet defined here.</li>
-<li>The FP extension's next step (majors 49-52 stay reserved): the
-  transcendentals and FMOD / FREM in millicode, with q800sim calling the same
-  C code. Extended precision stays double (decided 2026-11-20: no floatx80
-  soft-float). The double-precision ops are in (<em>Floating point</em>).</li>
+<li>The FP extension's majors 49-52 stay reserved. Extended precision stays
+  double (decided 2026-11-20: no floatx80 soft-float). Exceptions the FPCR
+  enables (vectors 48-54) are not taken yet.</li>
 <li>Exact N and V results of the BCD ops, which the 68040 leaves undefined;
   match the reference model (Previous) once co-simulation runs.</li>
 <li>Whether 16-bit displacements in the PLA's uops need a matching millicode
@@ -1278,7 +1311,7 @@ engine and the shadow leave coprocessor-1 instructions to the host.</p>
 they can be read on GitHub; commit them together with the spec change that
 produced them. Each spec entry's <code>title</code> names its page in the manual.</p>
 <hr />
-<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/6aa5291">dsheffie/uisa</a> 6aa5291 (wip/m68k-fp1).</em></p>
+<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/83a5f9c">dsheffie/uisa</a> 83a5f9c (main).</em></p>
 
 
 

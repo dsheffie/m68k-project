@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, and the q800sim reference simulator.">
+        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, the wombat33 Quadra 800 on an FPGA, and the q800sim reference simulator.">
       
       
       
@@ -359,6 +359,33 @@
   
   
     <li class="md-nav__item">
+      <a href="wombat33/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    wombat33
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="q800sim/" class="md-nav__link">
         
   
@@ -413,7 +440,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -435,14 +462,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -609,7 +636,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -631,14 +658,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -869,13 +896,16 @@ derived from superdupersparc. The core executes only a micro-op ISA, <strong>uis
 <ul>
 <li><strong>PLA path.</strong> Common 68k instructions are length-decoded in hardware and
   translated by PLAs directly into internal uops.</li>
-<li><strong>Millicode path.</strong> Everything else (complex addressing modes, MOVEM,
+<li><strong>Millicode path.</strong> Everything else (complex addressing modes,
   bitfields, BCD, exceptions, MMU and cache control, floating point) jumps to
   millicode: ordinary uisa code in hidden memory, written in a C subset and
   compiled by our own compiler, <code>ucc</code>.</li>
 </ul>
 <p>On a NeXTSTEP 2.2 boot to the desktop, about 95% of executed 68k instructions
 take the PLA path (see <a href="uisa/flows/">PLA flow coverage</a>).</p>
+<p>The core runs on an FPGA at 100 MHz as a Quadra 800, <a href="wombat33/">wombat33</a>,
+which boots Mac OS 7.5.3 and Linux:</p>
+<p><a href="wombat33/"><img alt="Speedometer running under Mac OS 7.5.3 on the FPGA" src="img/macos-card-speedometer.png" width="480" /></a></p>
 <h2 id="the-pieces">The pieces<a class="headerlink" href="#the-pieces" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -897,6 +927,11 @@ take the PLA path (see <a href="uisa/flows/">PLA flow coverage</a>).</p>
 <td><a href="core/">Overview</a></td>
 </tr>
 <tr>
+<td><a href="wombat33/">wombat33</a></td>
+<td>A Quadra 800 around the core, on an AWS F2 FPGA; runs Mac OS and Linux</td>
+<td><a href="wombat33/">Overview</a></td>
+</tr>
+<tr>
 <td><a href="q800sim/">q800sim</a></td>
 <td>A functional Quadra 800 (68040) full-system simulator; the golden reference for uisa and the RTL, and a host for running uisa on real software</td>
 <td><a href="q800sim/">Overview</a></td>
@@ -912,7 +947,7 @@ take the PLA path (see <a href="uisa/flows/">PLA flow coverage</a>).</p>
 <ul>
 <li>uisa: <a href="https://github.com/dsheffie/uisa">github.com/dsheffie/uisa</a></li>
 <li>Formal spec: <a href="https://github.com/dsheffie/m68k-formal-spec">github.com/dsheffie/m68k-formal-spec</a></li>
-<li>The core and q800sim are not public yet.</li>
+<li>The core, wombat33 and q800sim are not public yet.</li>
 </ul>
 
 

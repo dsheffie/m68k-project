@@ -6,14 +6,14 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, and the q800sim reference simulator.">
+        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, the wombat33 Quadra 800 on an FPGA, and the q800sim reference simulator.">
       
       
       
         <link rel="canonical" href="https://dsheffie.github.io/m68k-project/q800sim/">
       
       
-        <link rel="prev" href="../core/">
+        <link rel="prev" href="../wombat33/">
       
       
         <link rel="next" href="../formal-spec/">
@@ -289,6 +289,33 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../wombat33/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    wombat33
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -415,7 +442,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -437,14 +464,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -611,7 +638,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -633,14 +660,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -875,13 +902,18 @@ copied), so runs can be diffed against <code>qemu-system-m68k -M q800</code>.</p
 <li><strong>CPU:</strong> the 68040 integer instruction set, the 68040 MMU (table walk,
   transparent translation, PTEST), exceptions with 68040 frames, interrupts,
   STOP, trace.</li>
-<li><strong>FPU:</strong> the 68881 instruction set, with the arithmetic in SoftFloat-3
-  binary64 and the 68881's NaN and underflow rules. This is the reference for
-  uisa's FP extension.</li>
-<li><strong>Machine:</strong> RAM, ROM, VIA1/VIA2, the SCC console, the 53C96 ESP SCSI
-  controller with disk and CD-ROM targets, SONIC Ethernet with a user-mode NAT
-  backend, direct Linux boot, checkpoints.</li>
+<li><strong>FPU:</strong> the operations the core runs natively, with the arithmetic in
+  SoftFloat-3 binary64 and the 68881's NaN and underflow rules. The rest
+  (transcendentals, packed decimal) trap to the system's software, as on a real
+  68040, so the core and the simulator agree. This is the reference for uisa's
+  FP extension.</li>
+<li><strong>Machine:</strong> RAM, ROM, VIA1/VIA2 with ADB, the DAFB video, the ASC sound chip,
+  the SCC console, the 53C96 ESP SCSI controller with disk and CD-ROM targets,
+  SONIC Ethernet with a user-mode NAT backend, direct Linux boot, checkpoints.</li>
 </ul>
+<p>It boots Mac OS 7.5.3 from the Quadra 800's ROM, and Linux.</p>
+<p><img alt="The Finder, with the Mac OS 7.5.3 CD open" src="../img/macos-sim-finder.png" width="640" /></p>
+<p><img alt="Speedometer's hardware window, reporting an MC68040 with its FPU and MMU" src="../img/macos-sim-hardware.png" width="640" /></p>
 <h2 id="two-execution-engines">Two execution engines<a class="headerlink" href="#two-execution-engines" title="Permanent link">&para;</a></h2>
 <p><code>--engine interp</code> (the default) runs the 68040 interpreter.
 <code>--engine uisa</code> runs guest instructions as uisa code instead: the PLA
