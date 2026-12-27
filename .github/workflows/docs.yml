@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  UISA_REF: wip/m68k-fp1   # main once gen_pdf.py is there
+  UISA_REF: main
 
 jobs:
   deploy:

@@ -1,5 +1,5 @@
 site_name: Project m68k
-site_description: "A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, and the q800sim reference simulator."
+site_description: "A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, the wombat33 Quadra 800 on an FPGA, and the q800sim reference simulator."
 site_url: https://dsheffie.github.io/m68k-project/
 docs_dir: docs
 
@@ -55,6 +55,7 @@ markdown_extensions:
 nav:
   - Overview: index.md
   - The core: core.md
+  - wombat33: wombat33.md
   - q800sim: q800sim.md
   - Formal spec:
       - formal-spec/index.md

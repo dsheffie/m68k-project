@@ -3,153 +3,287 @@
 The out-of-order core that runs uisa is derived from superdupersparc, an
 out-of-order SPARC V8 core (itself forked from r9999). It is a 32-bit
 renamed machine with flags, and it executes only the
-[uisa micro-op ISA](uisa/index.md): its decoder (`decode_uisa.sv`), ALU
-(`uisa_alu.sv`) and guest-semantic ops (`uisa_gop.sv`) are built from the
-tables uisa generates from `spec/uisa.yaml`, and the FPU is the core's
-double-precision unit, which uisa's FP extension exposes to millicode.
+[uisa micro-op ISA](uisa/index.md): its ALU (`uisa_alu.sv`), guest-semantic
+ops (`uisa_gop.sv`) and uisa decoder are built from the tables uisa generates
+from `spec/uisa.yaml`, and the FPU is the core's double-precision unit, which
+uisa's FP extension exposes to millicode.
+
+All of it is RTL, front end included, and it runs on an FPGA at 100 MHz in
+[wombat33](wombat33.md), a Quadra 800.
 
 The PLA translation of common 68k instructions and the millicode for the
 rest are documented in the [uisa reference](uisa/reference.md).
 
-## Block diagram
+## The pipeline
 
 <figure class="core-fig" markdown="0">
-<svg viewBox="0 0 1000 790" role="img" aria-labelledby="core-fig-title core-fig-desc" xmlns="http://www.w3.org/2000/svg">
-<title id="core-fig-title">Block diagram of the out-of-order core in 68k mode</title>
-<desc id="core-fig-desc">A front end, mostly a C++ model with the dec68k PLA decoder in RTL, feeds a decode queue, two-wide rename and a 16-entry ROB. Allocation fills integer, memory and FP queues, which feed ALU0, multiply and divide; the LSU and L1D; and the FPU. The L1D and the front end's L1I fill from an inclusive 512 KB L2 in front of DRAM.</desc>
-<defs><marker id="core-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
-<rect class="fe" x="40" y="24" width="940" height="196" rx="10"/>
-<text class="t" x="58" y="47">Front end: work in progress</text>
-<text class="s" x="58" y="66">fe68k.cc, a C++ model called once a cycle through DPI; being moved to RTL piece by piece</text>
-<rect class="cxx" x="56" y="82" width="280" height="122" rx="6"/>
-<text class="t" x="70" y="104">Fetch and prediction (C++)</text>
-<text x="70" y="124">L1I: 4 KB, 4-way, 16 B lines, predecode</text>
-<text x="70" y="142">ITLB: 16 entries, fully associative</text>
-<text x="70" y="160">BTB 256 × 4 ways, RAS 8</text>
-<text x="70" y="178">gshare: 4K 2-bit counters, 12-bit GHR</text>
-<rect class="cxx" x="356" y="82" width="240" height="122" rx="6"/>
-<text class="t" x="370" y="104">68k decode (C++)</text>
-<text x="370" y="124">2 instructions / cycle</text>
-<text x="370" y="142">long flows (MOVEM, chunked)</text>
-<text x="370" y="160">millicode sequencer,</text>
-<text x="370" y="178">7,934-word millicode ROM</text>
-<rect class="box rtl" x="616" y="82" width="348" height="122" rx="6"/>
-<text class="t" x="630" y="104">dec68k (RTL)</text>
-<text x="630" y="124">4-entry instruction queue, 2 decoders</text>
-<text x="630" y="142">PLA ROM: 1,466 templates, 4,018 rows</text>
-<text x="630" y="160">rows of 1–4 uops; 61,970 of 65,536 opwords</text>
-<text x="630" y="178">up to 4 uops / cycle to the decode queue</text>
-<line class="wire" x1="336" y1="143" x2="354" y2="143"/>
-<line class="wire" x1="596" y1="143" x2="614" y2="143"/>
-<rect class="box" x="816" y="262" width="148" height="96" rx="6"/>
-<text class="t" x="830" y="286">Decode queue</text>
-<text x="830" y="306">8 uops</text>
-<text x="830" y="324">≤ 4 in / cycle</text>
-<rect class="box" x="436" y="262" width="360" height="96" rx="6"/>
-<text class="t" x="450" y="286">Rename and allocate, 2 / cycle</text>
-<text x="450" y="306">int PRF 256 (ALU and load banks), 5 read, 2 write</text>
-<text x="450" y="324">FP PRF 64 · flags: NZVC 16, X 16</text>
-<text x="450" y="342">4 free-list pools · no checkpoints</text>
-<rect class="box" x="56" y="262" width="360" height="96" rx="6"/>
-<text class="t" x="70" y="286">ROB: 16 entries, retire 2 / cycle</text>
-<text x="70" y="306">every flush at retire: RAT ← retire RAT</text>
-<text x="70" y="324">checked in lockstep against q800sim</text>
-<text x="70" y="342">at every 68k instruction boundary</text>
-<line class="wire" x1="890" y1="204" x2="890" y2="260"/>
-<line class="wire" x1="816" y1="310" x2="798" y2="310"/>
-<line class="wire" x1="436" y1="310" x2="418" y2="310"/>
-<line class="wire dash" x1="200" y1="262" x2="200" y2="206"/>
-<text class="s" x="210" y="240">redirect</text>
-<path class="wire" d="M616,358 V384"/>
-<path class="bus" d="M206,384 H830"/>
-<line class="wire" x1="206" y1="384" x2="206" y2="408"/>
-<line class="wire" x1="526" y1="384" x2="526" y2="408"/>
-<line class="wire" x1="830" y1="384" x2="830" y2="408"/>
-<rect class="box" x="56" y="410" width="300" height="44" rx="6"/>
-<text class="t" x="70" y="437">Integer uop queue · 8</text>
-<rect class="box" x="56" y="470" width="300" height="44" rx="6"/>
-<text class="t" x="70" y="490">ALU scheduler · 4</text>
-<text class="s" x="70" y="506">age matrix, issues 1 / cycle</text>
-<rect class="box" x="56" y="530" width="110" height="74" rx="6"/>
-<text class="t" x="66" y="551">ALU0</text>
-<text class="s" x="66" y="569">guest ops,</text>
-<text class="s" x="66" y="585">branches · 1 cyc</text>
-<rect class="box" x="174" y="530" width="76" height="74" rx="6"/>
-<text class="t" x="184" y="551">MUL</text>
-<text class="s" x="184" y="569">pipelined</text>
-<text class="s" x="184" y="585">3 cyc</text>
-<rect class="box" x="258" y="530" width="98" height="74" rx="6"/>
-<text class="t" x="268" y="551">DIV</text>
-<text class="s" x="268" y="569">≤ 34 cyc, also</text>
-<text class="s" x="268" y="585">FP div / sqrt</text>
-<line class="wire" x1="206" y1="454" x2="206" y2="468"/>
-<line class="wire" x1="111" y1="514" x2="111" y2="528"/>
-<line class="wire" x1="212" y1="514" x2="212" y2="528"/>
-<line class="wire" x1="307" y1="514" x2="307" y2="528"/>
-<rect class="box" x="386" y="410" width="280" height="44" rx="6"/>
-<text class="t" x="400" y="437">Memory uop queue · 4</text>
-<rect class="box" x="386" y="470" width="280" height="44" rx="6"/>
-<text class="t" x="400" y="490">LSU · 6 entries, 1 / cycle</text>
-<text class="s" x="400" y="506">store buffer · CAS and MOVE16 uops</text>
-<rect class="box" x="386" y="530" width="170" height="74" rx="6"/>
-<text class="t" x="398" y="551">L1D · 64 KB</text>
-<text class="s" x="398" y="569">direct-mapped, 16 B lines</text>
-<text class="s" x="398" y="585">non-blocking, 3 miss engines</text>
-<rect class="box" x="564" y="530" width="102" height="74" rx="6"/>
-<text class="t" x="574" y="551">D-ATC · 16</text>
-<text class="s" x="574" y="569">68040 table</text>
-<text class="s" x="574" y="585">walker (shared)</text>
-<line class="wire" x1="526" y1="454" x2="526" y2="468"/>
-<line class="wire" x1="471" y1="514" x2="471" y2="528"/>
-<line class="wire" x1="615" y1="514" x2="615" y2="528"/>
-<rect class="box" x="696" y="410" width="268" height="44" rx="6"/>
-<text class="t" x="710" y="430">FP uop queue · 8</text>
-<text class="s" x="710" y="446">issued in order, 1 / cycle</text>
-<rect class="box" x="696" y="470" width="268" height="134" rx="6"/>
-<text class="t" x="710" y="492">FPU · double precision</text>
-<text x="710" y="512">add, sub, mul, compare: 4 cyc</text>
-<text x="710" y="530">convert f2i, i2f, f2f: 1 cyc</text>
-<text x="710" y="548">div, sqrt on the shared divider</text>
-<text x="710" y="566">68k extended computed as double</text>
-<text x="710" y="584">transcendentals in millicode</text>
-<line class="wire" x1="830" y1="454" x2="830" y2="468"/>
-<rect class="box" x="56" y="652" width="700" height="78" rx="6"/>
-<text class="t" x="70" y="676">L2 · 512 KB, direct-mapped, 16 B lines</text>
-<text x="70" y="696">inclusive of the L1D and the L1I, kept so with back-invalidate probes</text>
-<text x="70" y="714">fills the L1D and, since FETCH-L2, the front end's L1I</text>
-<rect class="box" x="786" y="652" width="178" height="78" rx="6"/>
-<text class="t" x="800" y="676">DRAM</text>
-<text x="800" y="696">one request port</text>
-<text x="800" y="714">36-bit physical address</text>
-<line class="wire" x1="471" y1="604" x2="471" y2="650"/>
-<line class="wire" x1="756" y1="691" x2="784" y2="691"/>
-<path class="wire" d="M56,180 H26 V691 H54"/>
-<text class="s" x="0" y="0" transform="translate(20,470) rotate(-90)" text-anchor="middle">L1I fills from the L2</text>
-<rect class="cxx" x="300" y="752" width="26" height="16" rx="3"/>
-<text class="s" x="334" y="765">C++ model (front end, WIP)</text>
-<rect class="box rtl" x="560" y="752" width="26" height="16" rx="3"/>
-<text class="s" x="594" y="765">RTL in the front end</text>
-<rect class="box" x="760" y="752" width="26" height="16" rx="3"/>
-<text class="s" x="794" y="765">RTL</text>
+<svg viewBox="0 0 1000 1266" role="img" aria-labelledby="core-fig-title core-fig-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="core-fig-title">The core's pipeline in 68k mode</title>
+<desc id="core-fig-desc">One row per pipeline stage: two fetch, two length, two align and four decode stages, then rename, queue, schedule, three execute stages, commit and store. The units are drawn in the stages they occupy.</desc>
+<defs><marker id="core-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<path class="stage" d="M104,34 H980"/>
+<text class="n" x="92" y="70">1</text>
+<path class="stage" d="M104,98 H980"/>
+<text class="n" x="92" y="154">2</text>
+<path class="stage" d="M104,202 H980"/>
+<text class="n" x="92" y="230">1</text>
+<path class="stage" d="M104,250 H980"/>
+<text class="n" x="92" y="278">2</text>
+<path class="stage" d="M104,298 H980"/>
+<text class="n" x="92" y="334">1</text>
+<path class="stage" d="M104,362 H980"/>
+<text class="n" x="92" y="390">2</text>
+<path class="stage" d="M104,410 H980"/>
+<text class="n" x="92" y="446">1</text>
+<path class="stage" d="M104,474 H980"/>
+<text class="n" x="92" y="502">2</text>
+<path class="stage" d="M104,522 H980"/>
+<text class="n" x="92" y="555">3</text>
+<path class="stage" d="M104,580 H980"/>
+<text class="n" x="92" y="613">4</text>
+<path class="stage" d="M104,638 H980"/>
+<path class="stage" d="M104,704 H980"/>
+<path class="stage" d="M104,766 H980"/>
+<path class="stage" d="M104,894 H980"/>
+<text class="n" x="92" y="929">1</text>
+<path class="stage" d="M104,956 H980"/>
+<text class="n" x="92" y="993">2</text>
+<path class="stage" d="M104,1022 H980"/>
+<text class="n" x="92" y="1055">3</text>
+<path class="stage" d="M104,1080 H980"/>
+<path class="stage" d="M104,1136 H980"/>
+<path class="stage" d="M104,1190 H980"/>
+<text class="g" transform="translate(66,118) rotate(-90)">Fetch</text>
+<text class="g" transform="translate(66,250) rotate(-90)">Length</text>
+<text class="g" transform="translate(66,354) rotate(-90)">Align</text>
+<text class="g" transform="translate(66,524) rotate(-90)">Decode</text>
+<text class="g" x="60" y="675">Rename</text>
+<text class="g" x="60" y="739">Queue</text>
+<text class="g" x="60" y="834">Schedule</text>
+<text class="g" transform="translate(66,987) rotate(-90)">Execute</text>
+<text class="g" x="60" y="1112">Commit</text>
+<text class="g" x="60" y="1167">Store</text>
+<rect class="box" x="124" y="42" width="186" height="102" rx="5"/>
+<text class="t" x="217" y="75.5">BTB, TAGE, indirect</text>
+<text class="s" x="217" y="90.5">BTB 256 × 4 ways</text>
+<text class="s" x="217" y="105.5">one tagged table on a base</text>
+<text class="s" x="217" y="120.5">return stack 8</text>
+<rect class="box" x="340" y="42" width="150" height="102" rx="5"/>
+<text class="t" x="415" y="90.5">L1I · 4 KB</text>
+<text class="s" x="415" y="105.5">4-way, 16 B lines</text>
+<rect class="box" x="500" y="104" width="130" height="40" rx="5"/>
+<text class="t" x="565" y="129">ITLB · 16</text>
+<rect class="box" x="660" y="44" width="206" height="44" rx="5"/>
+<text class="t" x="763" y="63.5">Fast predictor · 512</text>
+<text class="s" x="763" y="78.5">next fetch pc, each cycle</text>
+<path class="wire" d="M866,66 H884 V16 H415 V40"/>
+<path class="bus" d="M217,42 V16 H415"/>
+<text class="s" x="224" y="12" style="text-anchor:start">overrides, a cycle later</text>
+<rect class="box" x="340" y="156" width="290" height="36" rx="5"/>
+<text class="t" x="485" y="179">Block queue · 8 × 16 B</text>
+<path class="wire" d="M415,144 V154"/>
+<path class="wire" d="M565,144 V154"/>
+<rect class="box" x="340" y="210" width="290" height="32" rx="5"/>
+<text class="t" x="485" y="231">8 length decoders, one per parcel</text>
+<path class="wire" d="M485,192 V208"/>
+<rect class="box" x="340" y="258" width="290" height="32" rx="5"/>
+<text class="t" x="485" y="279">8 lengths, 8 next-instruction pointers</text>
+<path class="wire" d="M485,242 V256"/>
+<rect class="box" x="340" y="306" width="136" height="48" rx="5"/>
+<text class="t" x="408" y="327.5">Pointer</text>
+<text class="s" x="408" y="342.5">next instruction</text>
+<rect class="box" x="494" y="306" width="136" height="48" rx="5"/>
+<text class="t" x="562" y="327.5">22-byte window</text>
+<text class="s" x="562" y="342.5">opword map read</text>
+<path class="wire" d="M408,290 V304"/>
+<path class="wire" d="M476,330 H492"/>
+<path class="wire" d="M360,354 V359 H326 V330 H338"/>
+<path class="wire dash" d="M630,174 H650 V330 H632"/>
+<text class="s" x="658" y="246" style="text-anchor:start">after a redirect: straight</text>
+<text class="s" x="658" y="261" style="text-anchor:start">from the decode pc</text>
+<rect class="box" x="340" y="370" width="290" height="32" rx="5"/>
+<text class="t" x="485" y="391">Window queue · 4 instructions</text>
+<path class="wire" d="M562,354 V368"/>
+<rect class="box" x="340" y="418" width="290" height="48" rx="5"/>
+<text class="t" x="485" y="439.5">Class, route, branch check</text>
+<text class="s" x="485" y="454.5">1 instruction / cycle</text>
+<path class="wire" d="M485,402 V416"/>
+<path class="wire dash" d="M340,442 H217 V146"/>
+<text class="s" x="211" y="260" style="text-anchor:end">refetch when a</text>
+<text class="s" x="211" y="275" style="text-anchor:end">branch was missed</text>
+<rect class="box" x="672" y="418" width="204" height="96" rx="5"/>
+<text class="t" x="774" y="448.5">Slow path (more cycles)</text>
+<text class="s" x="774" y="463.5">long flows, MOVEM</text>
+<text class="s" x="774" y="478.5">millicode: 8K-word ROM</text>
+<text class="s" x="774" y="493.5">with its own predictors</text>
+<path class="wire" d="M630,442 H670"/>
+<rect class="box" x="340" y="482" width="290" height="32" rx="5"/>
+<text class="t" x="485" y="503">Hand register</text>
+<path class="wire" d="M485,466 V480"/>
+<path class="wire" d="M672,498 H632"/>
+<rect class="box" x="340" y="529" width="290" height="44" rx="5"/>
+<text class="t" x="485" y="548.5">Raw instruction queue · 4</text>
+<text class="s" x="485" y="563.5">PLA row read: 1,487 templates, 3,998 rows</text>
+<path class="wire" d="M485,514 V527"/>
+<rect class="box" x="340" y="587" width="290" height="44" rx="5"/>
+<text class="t" x="485" y="606.5">Fill in registers and immediates</text>
+<text class="s" x="485" y="621.5">2 uops / cycle</text>
+<path class="wire" d="M485,573 V585"/>
+<rect class="box" x="340" y="647" width="290" height="48" rx="5"/>
+<text class="t" x="485" y="668.5">Decode queue · 8 → rename, 2 / cycle</text>
+<text class="s" x="485" y="683.5">NZVC and X renamed apart; 6 free lists</text>
+<path class="wire" d="M485,631 V645"/>
+<path class="bus" d="M485,695 V704"/>
+<path class="bus" d="M228,704 H774"/>
+<path class="wire" d="M228,704 V712"/>
+<path class="wire" d="M500,704 V712"/>
+<path class="wire" d="M774,704 V712"/>
+<rect class="box" x="128" y="714" width="200" height="42" rx="5"/>
+<text class="t" x="228" y="740">Integer queue · 8</text>
+<rect class="box" x="380" y="714" width="240" height="42" rx="5"/>
+<text class="t" x="500" y="740">Memory queue · 4</text>
+<rect class="box" x="672" y="714" width="204" height="42" rx="5"/>
+<text class="t" x="774" y="732.5">FP queue · 8</text>
+<text class="s" x="774" y="747.5">in order; reads the FP registers</text>
+<rect class="box" x="128" y="774" width="200" height="42" rx="5"/>
+<text class="t" x="228" y="800">ALU scheduler · 4</text>
+<rect class="box" x="380" y="774" width="240" height="42" rx="5"/>
+<text class="t" x="500" y="792.5">Load/store unit · 6</text>
+<text class="s" x="500" y="807.5">picks 1 / cycle</text>
+<path class="wire" d="M228,756 V772"/>
+<path class="wire" d="M500,756 V772"/>
+<path class="wire" d="M774,756 V772"/>
+<rect class="box" x="128" y="832" width="492" height="50" rx="5"/>
+<text class="t" x="374" y="850">Integer registers · 256, 5 read, 3 write</text>
+<path class="bus" d="M128,858 H620 M290,858 V882 M470,858 V882"/>
+<text class="s" x="209" y="874">ALU bank 128</text>
+<text class="s" x="380" y="874">load bank 96</text>
+<text class="s" x="545" y="874">address bank 32</text>
+<path class="wire" d="M228,816 V830"/>
+<path class="wire" d="M500,816 V830"/>
+<rect class="box" x="128" y="902" width="62" height="46" rx="5"/>
+<text class="t" x="159" y="922.5">ALU</text>
+<text class="s" x="159" y="937.5">branch</text>
+<rect class="box" x="197" y="902" width="62" height="170" rx="5"/>
+<text class="t" x="228" y="984.5">MUL</text>
+<text class="s" x="228" y="999.5">3 cycles</text>
+<rect class="box" x="266" y="902" width="62" height="170" rx="5"/>
+<text class="t" x="297" y="984.5">DIV</text>
+<text class="s" x="297" y="999.5">≤ 34 cyc</text>
+<path class="wire" d="M159,882 V900"/>
+<path class="wire" d="M228,882 V900"/>
+<path class="wire" d="M297,882 V900"/>
+<rect class="box" x="380" y="902" width="240" height="46" rx="5"/>
+<text class="t" x="500" y="922.5">Address</text>
+<text class="s" x="500" y="937.5">and the folded (An)+, −(An) update</text>
+<path class="wire" d="M500,882 V900"/>
+<rect class="box" x="380" y="964" width="74" height="50" rx="5"/>
+<text class="t" x="417" y="986.5">D-ATC</text>
+<text class="s" x="417" y="1001.5">16 entries</text>
+<rect class="box" x="462" y="964" width="84" height="50" rx="5"/>
+<text class="t" x="504" y="986.5">L1D</text>
+<text class="s" x="504" y="1001.5">64 KB</text>
+<rect class="box" x="554" y="964" width="66" height="50" rx="5"/>
+<text class="t" x="587" y="986.5">Store</text>
+<text class="s" x="587" y="1001.5">buffer</text>
+<path class="wire" d="M417,948 V962"/>
+<path class="wire" d="M504,948 V962"/>
+<path class="wire" d="M587,948 V962"/>
+<rect class="box" x="380" y="1030" width="240" height="42" rx="5"/>
+<text class="t" x="500" y="1048.5">Load result</text>
+<text class="s" x="500" y="1063.5">L1D non-blocking, 3 miss engines</text>
+<path class="wire" d="M504,1014 V1028"/>
+<rect class="box" x="672" y="774" width="204" height="298" rx="5"/>
+<text class="t" x="774" y="890.5">FPU · double precision</text>
+<text class="s" x="774" y="905.5">add, sub, mul, compare: 4 cycles</text>
+<text class="s" x="774" y="920.5">converts: 1 cycle</text>
+<text class="s" x="774" y="935.5">divide, square root on DIV</text>
+<text class="s" x="774" y="950.5">68k extended is computed</text>
+<text class="s" x="774" y="965.5">as double</text>
+<rect class="box" x="900" y="647" width="72" height="425" rx="5"/>
+<text class="t" x="936" y="857">ROB</text>
+<text class="s" x="936" y="872">16 uops</text>
+<path class="wire" d="M630,671 H898"/>
+<rect class="box" x="900" y="1088" width="72" height="40" rx="5"/>
+<text class="t" x="936" y="1105.5">Retire</text>
+<text class="s" x="936" y="1120.5">2 / cycle</text>
+<path class="wire" d="M936,1072 V1086"/>
+<path class="wire dash" d="M972,1108 H990 V6 H400 V40"/>
+<text class="s" x="894" y="1104" style="text-anchor:end">mispredict: restart here, 9 cycles</text>
+<text class="s" x="894" y="1119" style="text-anchor:end">to the next rename</text>
+<rect class="box" x="380" y="1144" width="240" height="38" rx="5"/>
+<text class="t" x="500" y="1168">Store writes the L1D</text>
+<path class="wire" d="M936,1128 V1163 H622"/>
+<rect class="box" x="128" y="1206" width="200" height="52" rx="5"/>
+<text class="t" x="228" y="1229.5">Table walker</text>
+<text class="s" x="228" y="1244.5">256-entry second-level ATC</text>
+<rect class="box" x="380" y="1206" width="320" height="52" rx="5"/>
+<text class="t" x="540" y="1229.5">L2 · 512 KB</text>
+<text class="s" x="540" y="1244.5">inclusive; fills the L1D and L1I</text>
+<rect class="box" x="740" y="1206" width="136" height="52" rx="5"/>
+<text class="t" x="808" y="1237">DRAM</text>
+<path class="wire" d="M500,1182 V1204"/>
+<path class="wire" d="M328,1232 H378"/>
+<path class="wire" d="M700,1232 H738"/>
 </svg>
-<figcaption>The core in 68k mode, at its default configuration. The back end is
-RTL and complete; most of the front end is still a C++ model. Only ALU0 is
-enabled (ALU1 exists but is off).</figcaption>
+<figcaption>One row per pipeline stage, at the default configuration; units are drawn
+in the stages they occupy. Dashed lines are redirects and the shorter path after one.</figcaption>
 </figure>
 
-## The front end is work in progress
+## Fetch
 
-The back end is RTL: rename, the ROB, the three queues, the execution
-units, the LSU, the L1D, the 68040 ATC and table walker, and the L2. Most of
-the 68k front end is still a C++ model, `fe68k.cc`, which the simulation
-calls once a cycle through DPI and whose outputs are registered. That model
-holds the L1I, the ITLB, branch prediction, 68k decode, long flows and the
-millicode sequencer.
+A 512-entry predictor picks the next fetch pc every cycle. The full prediction
+(a branch target buffer, a small TAGE, an indirect-jump table and a return
+stack) is ready a cycle later and overrides it, at a cost of one cycle when the
+two differ. Fetched 16-byte lines wait in an eight-entry queue.
 
-Its move to RTL is being done piece by piece. `dec68k.sv`, the PLA decoder
-that turns the common 68k instructions into at most four uops each, runs in
-RTL in simulation. The millicode ROM, the long-flow ROM, 68k decode, the
-aligner, the L1I, the ITLB and the predictor are still C++.
+## Finding the instructions
+
+68k instructions are 2 to 22 bytes long, and the length can depend on extension
+words. Finding the next instruction is a loop, so the work is moved out of
+it: each of a line's eight 16-bit parcels is sized as if an instruction began
+there, and the result is a table of next-instruction pointers. The loop
+is then one table lookup a cycle.
+
+After a redirect there is no table yet, so the first instruction is read
+straight from the decode pc. The next correct instruction is renamed nine
+cycles after a mispredicted branch retires.
+
+## Decode
+
+One 68k instruction is decoded a cycle, by one of two paths:
+
+- **Fast path.** 62,318 of the 65,536 opwords map to one of 1,487 templates,
+  3,998 rows in all. An instruction of up to four core uops takes this path:
+  its rows are read and the registers and immediates filled in. It
+  leaves the queue only when there is room for all its uops.
+- **Slow path.** Longer flows, MOVEM and millicode take more cycles. Millicode is a
+  ROM of 8,192 words with its own branch predictors.
+
+## The back end
+
+- **Rename:** two uops a cycle, with NZVC and X renamed as separate resources.
+- **Banked registers:** the 256 integer registers are three banks, each with a
+  single write port: ALU results, loads, and address-register updates.
+- **Folded updates:** the address update of `(An)+` and `-(An)` rides
+  on the load or store itself instead of taking a uop of its own. (This and
+  the third bank are newer than the FPGA build in wombat33's screenshots.)
+- **Recovery:** mispredicts restart when the branch retires, by copying the
+  retired register map. There are no checkpoints.
+- **Memory:** a non-blocking 64 KB L1D, a 16-entry data ATC backed by a
+  256-entry second level, a hardware walker for 68040 tables, and an inclusive
+  512 KB L2.
+- **FPU:** 68k extended precision is computed as double.
+
+As on a 68040, the transcendentals and packed decimal trap to the
+operating system's software. Trace, address errors and the other 68040
+exceptions are taken in millicode.
+
+## Checking
+
+In simulation the core runs in lockstep with [q800sim](q800sim.md), which
+checks it at every 68k instruction boundary. For the FPGA, the synthesized
+netlist is also simulated against the source.
 
 !!! note
     The core's source is not public yet.
