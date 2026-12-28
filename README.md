@@ -10,3 +10,8 @@ mkdocs serve
 ```
 
 `.github/workflows/docs.yml` does the same against dsheffie/uisa and dsheffie/m68k-formal-spec and deploys to `gh-pages`.
+
+## Acknowledgments
+The project stands on other people's work: QEMU's Quadra 800, Previous, WinUAE, MAME,
+Boyer and Yu's MC68020 specification, Berkeley SoftFloat and more.  Each repository's
+README names the people.
