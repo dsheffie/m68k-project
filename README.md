@@ -15,3 +15,7 @@ mkdocs serve
 The project stands on other people's work: QEMU's Quadra 800, Previous, WinUAE, MAME,
 Boyer and Yu's MC68020 specification, Berkeley SoftFloat and more.  Each repository's
 README names the people.
+
+## License
+BSD 3-Clause (`LICENSE`).  The screenshots show Mac OS and Speedometer, which belong to
+their owners.
