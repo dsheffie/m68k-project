@@ -36,10 +36,10 @@ Ratings are relative to a Quadra 605, which is 1.0:
 | Rating | m68k core, Mac OS 7.5.3 | PowerPC core |
 |---|--:|--:|
 | CPU | 4.83 | 5.46 |
-| Math | 18.14 | not recorded |
+| Math | 51.94 | not recorded |
 | Graphics | 1.03 | not comparable |
 | Disk | 2.01 | 2.89 |
-| Overall (PR) | 2.08 | not recorded |
+| Overall (PR) | 2.10 | not recorded |
 
 - The PowerPC core is our other Macintosh design, a Power Mac 8600-class
   machine. Its CPU test is native PowerPC code; the same test here is 68k code.
