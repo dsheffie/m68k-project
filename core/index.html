@@ -16,7 +16,7 @@
         <link rel="prev" href="..">
       
       
-        <link rel="next" href="../wombat33/">
+        <link rel="next" href="../front-end/">
       
       
         
@@ -405,6 +405,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../front-end/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The front end
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../wombat33/" class="md-nav__link">
         
   
@@ -486,7 +513,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -508,14 +535,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -680,7 +707,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -702,14 +729,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1197,6 +1224,8 @@ in the stages they occupy. Dashed lines are redirects and the shorter path after
 
 <p><a class="md-button" download="core-pipeline.svg" href="../img/core-pipeline.svg">Download the diagram (SVG)</a></p>
 <h2 id="fetch">Fetch<a class="headerlink" href="#fetch" title="Permanent link">&para;</a></h2>
+<p>This section and the next two are a summary; <a href="../front-end/">the front end</a> has a
+page of its own.</p>
 <p>A 512-entry predictor picks the next fetch pc every cycle. The full prediction
 (a branch target buffer, a small TAGE, an indirect-jump table and a return
 stack) is ready a cycle later and overrides it, at a cost of one cycle when the
@@ -1226,8 +1255,7 @@ cycles after a mispredicted branch retires.</p>
 <li><strong>Banked registers:</strong> the 256 integer registers are three banks, each with a
   single write port: ALU results, loads, and address-register updates.</li>
 <li><strong>Folded updates:</strong> the address update of <code>(An)+</code> and <code>-(An)</code> rides
-  on the load or store itself instead of taking a uop of its own. (This and
-  the third bank are newer than the FPGA build in wombat33's screenshots.)</li>
+  on the load or store itself instead of taking a uop of its own.</li>
 <li><strong>Recovery:</strong> mispredicts restart when the branch retires, by copying the
   retired register map. There are no checkpoints.</li>
 <li><strong>Memory:</strong> a non-blocking 64 KB L1D, a 16-entry data ATC backed by a
@@ -1235,15 +1263,18 @@ cycles after a mispredicted branch retires.</p>
   512 KB L2.</li>
 <li><strong>FPU:</strong> 80-bit registers, with the 68040's rounding, NaN rules and
   exception flags. Common FP instructions, FBcc included, are decoded straight
-  to uops; FP uops issue in order.</li>
+  to uops; FP uops issue in order. Exceptions the program enables are not
+  trapped yet.</li>
 </ul>
 <p>As on a 68040, the transcendentals and packed decimal trap to the
 operating system's software. Trace, address errors and the other 68040
 exceptions are taken in millicode.</p>
 <h2 id="checking">Checking<a class="headerlink" href="#checking" title="Permanent link">&para;</a></h2>
 <p>In simulation the core runs in lockstep with <a href="../q800sim/">q800sim</a>, which
-checks it at every 68k instruction boundary. For the FPGA, the synthesized
-netlist is also simulated against the source.</p>
+checks it at every 68k instruction boundary, on directed tests, random programs
+and Linux. The uop flows themselves are being
+<a href="../formal-spec/pla/">proved against a formal 68020 specification</a>. For the FPGA,
+the synthesized netlist is also simulated against the source.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The core's source is not public yet.</p>

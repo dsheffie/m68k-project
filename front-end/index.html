@@ -1,0 +1,1450 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, the wombat33 Quadra 800 on an FPGA, and the q800sim reference simulator.">
+      
+      
+      
+        <link rel="canonical" href="https://dsheffie.github.io/m68k-project/front-end/">
+      
+      
+        <link rel="prev" href="../core/">
+      
+      
+        <link rel="next" href="../wombat33/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>The front end - Project m68k</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#the-front-end" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Project m68k" class="md-header__button md-logo" aria-label="Project m68k" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Project m68k
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              The front end
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="amber"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="amber"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Project m68k" class="md-nav__button md-logo" aria-label="Project m68k" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"/></svg>
+
+    </a>
+    Project m68k
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The front end
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The front end
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#finding-instructions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding instructions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#making-uops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Making uops
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-area-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the area goes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#making-it-smaller" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Making it smaller
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wombat33/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    wombat33
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../q800sim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    q800sim
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../formal-spec/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formal spec
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Formal spec
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formal-spec/background/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Background
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formal-spec/lisp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enough Lisp to read it
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formal-spec/pla/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PLA flow proofs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formal-spec/examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Worked examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../uisa/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    uisa
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    uisa
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uisa/rationale/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design rationale
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uisa/reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uisa/flows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PLA flow coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uisa/ucc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The ucc compiler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#finding-instructions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finding instructions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#making-uops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Making uops
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-area-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the area goes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#making-it-smaller" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Making it smaller
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="the-front-end">The front end<a class="headerlink" href="#the-front-end" title="Permanent link">&para;</a></h1>
+<p>The front end turns 68k code into uops for <a href="../core/">the core</a>. It is two thirds
+of the core: 112,000 of its 165,000 LUTs. The whole back end, the FPU, the data
+cache and the L2 fit in the other third. This page is about what it does, where
+the area goes, and how we plan to shrink it.</p>
+<div class="admonition note">
+<p class="admonition-title">Work in progress</p>
+<p>The structure and sizes below are the design as it is today. The
+<a href="#making-it-smaller">improvements</a> are planned or tried out, not finished.</p>
+</div>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<figure class="fe-fig" markdown="0">
+<style>
+.md-typeset .fe-fig { margin: 1.5em 0; width: 100%; display: block; overflow-x: auto; }
+.fe-fig svg { width: 100%; min-width: 720px; height: auto; display: block;
+  font-family: var(--md-text-font-family, sans-serif); }
+.fe-fig text { fill: var(--md-default-fg-color); font-size: 12px; text-anchor: middle; }
+.fe-fig .t { font-weight: 700; font-size: 13px; }
+.fe-fig .s { fill: var(--md-default-fg-color--light); font-size: 11.5px; }
+.fe-fig .l { text-anchor: start; }
+.fe-fig .r { text-anchor: end; }
+.fe-fig .box { fill: var(--md-code-bg-color); stroke: var(--md-default-fg-color--light); stroke-width: 1.2; }
+.fe-fig .slow { stroke: var(--md-primary-fg-color); stroke-width: 2; }
+.fe-fig .gone { stroke-dasharray: 5 4; fill: none; }
+.fe-fig .wire { fill: none; stroke: var(--md-default-fg-color--light); stroke-width: 1.4; marker-end: url(#fe-arr); }
+.fe-fig .bus { fill: none; stroke: var(--md-default-fg-color--light); stroke-width: 1.4; }
+.fe-fig .dash { stroke-dasharray: 4 3; }
+.fe-fig .head { fill: var(--md-default-fg-color--light); }
+.fe-fig .bar { fill: var(--md-default-fg-color--light); }
+.fe-fig .bars { fill: var(--md-primary-fg-color); }
+.md-typeset .fe-fig figcaption { max-width: none; font-style: normal; font-size: .7rem;
+  color: var(--md-default-fg-color--light); text-align: left; margin-top: .6em; }
+</style>
+<svg viewBox="0 0 1000 734" role="img" aria-labelledby="fe1-t fe1-d" xmlns="http://www.w3.org/2000/svg">
+<title id="fe1-t">The front end from fetch to rename</title>
+<desc id="fe1-d">Predictors, instruction cache and ATC feed a block queue; a length table and a pointer loop find instructions; a classifier sends each to one of seven routes, which meet again at the raw instruction queue and decode.</desc>
+<defs><marker id="fe-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<rect class="box" x="40" y="14" width="210" height="50" rx="5"/>
+<text class="t" x="145" y="36">Fast predictor</text>
+<text class="s" x="145" y="51">512 entries, answers in 1 cycle</text>
+<rect class="box" x="270" y="14" width="210" height="50" rx="5"/>
+<text class="t" x="375" y="36">BTB, TAGE, indirect, returns</text>
+<text class="s" x="375" y="51">a cycle later, overrides it</text>
+<rect class="box" x="500" y="14" width="210" height="50" rx="5"/>
+<text class="t" x="605" y="36">Instruction cache</text>
+<text class="s" x="605" y="51">4 KB, 4-way, 16-byte lines</text>
+<rect class="box" x="730" y="14" width="210" height="50" rx="5"/>
+<text class="t" x="835" y="36">Instruction ATC</text>
+<text class="s" x="835" y="51">16 entries</text>
+<path class="bus" d="M145,64 V80 H835 V64"/>
+<path class="bus" d="M375,64 V80"/>
+<path class="bus" d="M605,64 V80"/>
+<path class="wire" d="M490,80 V98"/>
+<rect class="box" x="330" y="100" width="320" height="44" rx="5"/>
+<text class="t" x="490" y="119">Block queue</text>
+<text class="s" x="490" y="134">8 lines, with their predictions and history</text>
+<path class="wire" d="M490,144 V164"/>
+<rect class="box" x="330" y="166" width="320" height="44" rx="5"/>
+<text class="t" x="490" y="185">Length table</text>
+<text class="s" x="490" y="200">every 16-bit slot sized; a pointer to the next</text>
+<path class="wire" d="M490,210 V230"/>
+<rect class="box" x="330" y="232" width="320" height="44" rx="5"/>
+<text class="t" x="490" y="251">Pointer loop</text>
+<text class="s" x="490" y="266">one table lookup a cycle</text>
+<path class="wire" d="M650,246 H690 V262 H652"/>
+<path class="wire" d="M490,276 V296"/>
+<rect class="box" x="330" y="298" width="320" height="44" rx="5"/>
+<text class="t" x="490" y="317">Window queue</text>
+<text class="s" x="490" y="332">4 instructions, 22 bytes each</text>
+<path class="wire" d="M490,342 V362"/>
+<rect class="box" x="330" y="364" width="320" height="44" rx="5"/>
+<text class="t" x="490" y="383">Classify</text>
+<text class="s" x="490" y="398">a ROM lookup by opword picks one route</text>
+<path class="bus" d="M490,408 V426"/>
+<path class="bus" d="M85,426 H915"/>
+<path class="wire" d="M86,426 V444"/>
+<rect class="box" x="25" y="446" width="122" height="62" rx="5"/>
+<text class="t" x="86" y="474">Fast path</text>
+<text class="s" x="86" y="489">up to 4 uops</text>
+<path class="bus" d="M86,508 V560"/>
+<path class="wire" d="M224,426 V444"/>
+<rect class="box slow" x="163" y="446" width="122" height="62" rx="5"/>
+<text class="t" x="224" y="466.5">low68k</text>
+<text class="s" x="224" y="481.5">up to 6 rows,</text>
+<text class="s" x="224" y="496.5">one cycle</text>
+<path class="bus" d="M224,508 V560"/>
+<path class="wire" d="M362,426 V444"/>
+<rect class="box slow" x="301" y="446" width="122" height="62" rx="5"/>
+<text class="t" x="362" y="466.5">lw68k</text>
+<text class="s" x="362" y="481.5">longer flows,</text>
+<text class="s" x="362" y="496.5">a row at a time</text>
+<path class="bus" d="M362,508 V560"/>
+<path class="wire" d="M500,426 V444"/>
+<rect class="box slow" x="439" y="446" width="122" height="62" rx="5"/>
+<text class="t" x="500" y="474">lf68k</text>
+<text class="s" x="500" y="489">MOVEM</text>
+<path class="bus" d="M500,508 V560"/>
+<path class="wire" d="M638,426 V444"/>
+<rect class="box slow" x="577" y="446" width="122" height="62" rx="5"/>
+<text class="t" x="638" y="466.5">lx68k</text>
+<text class="s" x="638" y="481.5">FMOVEM, FMOVE.X</text>
+<text class="s" x="638" y="496.5">stores</text>
+<path class="bus" d="M638,508 V560"/>
+<rect class="box slow" x="715" y="446" width="122" height="62" rx="5"/>
+<text class="t" x="776" y="466.5">lfe68k</text>
+<text class="s" x="776" y="481.5">cuts and splits</text>
+<text class="s" x="776" y="496.5">long flows</text>
+<path class="bus" d="M776,508 V560"/>
+<path class="wire" d="M914,426 V444"/>
+<rect class="box" x="853" y="446" width="122" height="62" rx="5"/>
+<text class="t" x="914" y="474">Millicode</text>
+<text class="s" x="914" y="489">ROM, 8,192 words</text>
+<path class="bus" d="M914,508 V560"/>
+<path class="wire dash" d="M352,508 V522 H628 V510"/>
+<path class="wire dash" d="M628,522 H748 V510"/>
+<path class="wire dash" d="M512,508 V538 H766 V510"/>
+<path class="bus" d="M86,560 H914"/>
+<path class="wire" d="M490,560 V578"/>
+<rect class="box" x="330" y="580" width="320" height="44" rx="5"/>
+<text class="t" x="490" y="599">Raw instruction queue</text>
+<text class="s" x="490" y="614">4 entries, each at most 4 uops</text>
+<path class="wire" d="M490,624 V644"/>
+<rect class="box" x="330" y="646" width="320" height="44" rx="5"/>
+<text class="t" x="490" y="665">Decode</text>
+<text class="s" x="490" y="680">read the rows, fill in registers and immediates</text>
+<path class="wire" d="M490,690 V708"/>
+<text class="s" x="490" y="724">to rename, two uops a cycle</text>
+</svg>
+<figcaption>The front end. Blue outlines are the slow-path engines. Dashed lines: <code>lw68k</code> hands what it built to <code>lx68k</code> to issue, or to <code>lfe68k</code> if it must be cut up; <code>lf68k</code> uses <code>lfe68k</code> when a <code>MOVEM</code> is misaligned.</figcaption>
+</figure>
+
+<p>Two things make 68k code hard to feed to a uop core:</p>
+<ul>
+<li><strong>Instructions are 2 to 22 bytes long,</strong> and the length can depend on words
+  after the first. The start of an instruction is known only once the one before
+  it has been sized.</li>
+<li><strong>One instruction can be many uops.</strong> <code>MOVEM</code> can move 16 registers, and a
+  memory-to-memory move with two indexed operands does several address
+  calculations.</li>
+</ul>
+<h3 id="finding-instructions">Finding instructions<a class="headerlink" href="#finding-instructions" title="Permanent link">&para;</a></h3>
+<p>The first problem is solved by brute force, before the loop that needs the
+answer. Every 16-bit slot of a line is sized as if an instruction started
+there, and the result is a table of pointers. Following the instructions is then
+one table lookup a cycle.</p>
+<figure class="fe-fig" markdown="0">
+<svg viewBox="0 0 1000 252" role="img" aria-labelledby="fe2-t fe2-d" xmlns="http://www.w3.org/2000/svg">
+<title id="fe2-t">The length table for one line</title>
+<desc id="fe2-d">Eight 16-bit slots of a line; four hold the start of an instruction and point to the next one; the other four are extension words whose table entries are never used.</desc>
+<text class="s l" x="10" y="24">A 16-byte line, as eight 16-bit slots:</text>
+<rect class="box" x="130" y="40" width="100" height="34"/>
+<text class="t" x="180" y="62">slot 0</text>
+<rect class="box" x="230" y="40" width="100" height="34"/>
+<text class="t" x="280" y="62">slot 1</text>
+<rect class="box" x="330" y="40" width="100" height="34"/>
+<text class="s" x="380" y="62">slot 2</text>
+<rect class="box" x="430" y="40" width="100" height="34"/>
+<text class="t" x="480" y="62">slot 3</text>
+<rect class="box" x="530" y="40" width="100" height="34"/>
+<text class="s" x="580" y="62">slot 4</text>
+<rect class="box" x="630" y="40" width="100" height="34"/>
+<text class="s" x="680" y="62">slot 5</text>
+<rect class="box" x="730" y="40" width="100" height="34"/>
+<text class="t" x="780" y="62">slot 6</text>
+<rect class="box" x="830" y="40" width="100" height="34"/>
+<text class="s" x="880" y="62">slot 7</text>
+<text class="s r" x="120" y="62">line</text>
+<text class="s r" x="120" y="104">instructions</text>
+<text class="s r" x="120" y="142">length</text>
+<text class="s r" x="120" y="176">next</text>
+<rect class="box slow" x="133" y="84" width="94" height="30" rx="4"/>
+<text class="" x="180" y="104">moveq</text>
+<rect class="box slow" x="233" y="84" width="194" height="30" rx="4"/>
+<text class="" x="330" y="104">move.l 8(a0),d1</text>
+<rect class="box slow" x="433" y="84" width="294" height="30" rx="4"/>
+<text class="" x="580" y="104">addi.l #$10000,d1</text>
+<rect class="box slow" x="733" y="84" width="194" height="30" rx="4"/>
+<text class="" x="830" y="104">move.w d1,12(a1)</text>
+<text class="t" x="180" y="142">1</text>
+<text class="t" x="180" y="176">1</text>
+<text class="t" x="280" y="142">2</text>
+<text class="t" x="280" y="176">3</text>
+<text class="s" x="380" y="142">unused</text>
+<text class="s" x="380" y="176">unused</text>
+<text class="t" x="480" y="142">3</text>
+<text class="t" x="480" y="176">6</text>
+<text class="s" x="580" y="142">unused</text>
+<text class="s" x="580" y="176">unused</text>
+<text class="s" x="680" y="142">unused</text>
+<text class="s" x="680" y="176">unused</text>
+<text class="t" x="780" y="142">2</text>
+<text class="t" x="780" y="176">next line, 0</text>
+<text class="s" x="880" y="142">unused</text>
+<text class="s" x="880" y="176">unused</text>
+<path class="wire" d="M180,184 C180,226 280,226 280,188"/>
+<path class="wire" d="M280,184 C280,226 480,226 480,188"/>
+<path class="wire" d="M480,184 C480,226 780,226 780,188"/>
+<path class="wire" d="M780,184 C780,226 975,226 975,188"/>
+<text class="s" x="500" y="240">The pointer visits slots 0, 1, 3, 6, then the next line: one instruction a cycle.</text>
+</svg>
+<figcaption>All eight slots are sized at once, before anyone knows which ones start an instruction. Entries for extension words are computed too, and never looked at.</figcaption>
+</figure>
+
+<p>It sounds expensive, but it isn't: the table and its loop are 4,500 LUTs, 4% of
+the front end. Uops are made only for the one instruction the pointer picks.</p>
+<h3 id="making-uops">Making uops<a class="headerlink" href="#making-uops" title="Permanent link">&para;</a></h3>
+<p>A ROM lookup by opword picks the route:</p>
+<ul>
+<li><strong>The fast path</strong> takes 62,446 of the 65,536 opwords when the instruction is at
+  most four uops. The instruction waits in the raw queue as it is; decode reads
+  its rows and fills in registers and immediates.</li>
+<li><strong>The slow-path engines</strong> take what does not fit that: more than four uops,
+  some indexed addressing modes, register lists. Each builds uops its own way
+  and puts them in the same queue.</li>
+<li><strong>Millicode</strong> takes the rest, one routine at a time, with a branch predictor of
+  its own.</li>
+</ul>
+<h2 id="where-the-area-goes">Where the area goes<a class="headerlink" href="#where-the-area-goes" title="Permanent link">&para;</a></h2>
+<figure class="fe-fig" markdown="0">
+<svg viewBox="0 0 1000 332" role="img" aria-labelledby="fe3-t fe3-d" xmlns="http://www.w3.org/2000/svg">
+<title id="fe3-t">Front-end LUTs by block</title>
+<desc id="fe3-d">Horizontal bars: low68k 23,598, lf68k 15,966, lfe68k 10,754, lw68k 8,737, lx68k 1,016, fetch68k 20,926, Branch predictors 9,243, dec68k 5,578, ptr68k 4,494, Everything else 11,873</desc>
+<text class="t l" x="0" y="16">Slow-path engines: 60,100 LUTs</text>
+<g><title>low68k: 23,598 LUTs, less common instructions, one cycle</title><text class="r" x="150" y="45">low68k</text>
+<rect class="bars" x="160" y="31" width="430.0" height="18" rx="3"/><text class="l" x="598" y="45">23,598 <tspan class="s" dx="8">less common instructions, one cycle</tspan></text>
+</g>
+<g><title>lf68k: 15,966 LUTs, MOVEM</title><text class="r" x="150" y="71">lf68k</text>
+<rect class="bars" x="160" y="57" width="290.9" height="18" rx="3"/><text class="l" x="458.931" y="71">15,966 <tspan class="s" dx="8">MOVEM</tspan></text>
+</g>
+<g><title>lfe68k: 10,754 LUTs, long and split flows</title><text class="r" x="150" y="97">lfe68k</text>
+<rect class="bars" x="160" y="83" width="196.0" height="18" rx="3"/><text class="l" x="363.958" y="97">10,754 <tspan class="s" dx="8">long and split flows</tspan></text>
+</g>
+<g><title>lw68k: 8,737 LUTs, longer flows, a row at a time</title><text class="r" x="150" y="123">lw68k</text>
+<rect class="bars" x="160" y="109" width="159.2" height="18" rx="3"/><text class="l" x="327.205" y="123">8,737 <tspan class="s" dx="8">longer flows, a row at a time</tspan></text>
+</g>
+<g><title>lx68k: 1,016 LUTs, FMOVEM, FMOVE.X stores</title><text class="r" x="150" y="149">lx68k</text>
+<rect class="bars" x="160" y="135" width="18.5" height="18" rx="3"/><text class="l" x="186.513" y="149">1,016 <tspan class="s" dx="8">FMOVEM, FMOVE.X stores</tspan></text>
+</g>
+<text class="t l" x="0" y="182">The rest: 52,100 LUTs</text>
+<g><title>fetch68k: 20,926 LUTs, block queue, branch history</title><text class="r" x="150" y="211">fetch68k</text>
+<rect class="bar" x="160" y="197" width="381.3" height="18" rx="3"/><text class="l" x="549.311" y="211">20,926 <tspan class="s" dx="8">block queue, branch history</tspan></text>
+</g>
+<g><title>Branch predictors: 9,243 LUTs, one for 68k code, one for millicode</title><text class="r" x="150" y="237">Branch predictors</text>
+<rect class="bar" x="160" y="223" width="168.4" height="18" rx="3"/><text class="l" x="336.425" y="237">9,243 <tspan class="s" dx="8">one for 68k code, one for millicode</tspan></text>
+</g>
+<g><title>dec68k: 5,578 LUTs, raw queue and decode</title><text class="r" x="150" y="263">dec68k</text>
+<rect class="bar" x="160" y="249" width="101.6" height="18" rx="3"/><text class="l" x="269.642" y="263">5,578 <tspan class="s" dx="8">raw queue and decode</tspan></text>
+</g>
+<g><title>ptr68k: 4,494 LUTs, length table and pointer loop</title><text class="r" x="150" y="289">ptr68k</text>
+<rect class="bar" x="160" y="275" width="81.9" height="18" rx="3"/><text class="l" x="249.889" y="289">4,494 <tspan class="s" dx="8">length table and pointer loop</tspan></text>
+</g>
+<g><title>Everything else: 11,873 LUTs, caches, ATC, exceptions, control</title><text class="r" x="150" y="315">Everything else</text>
+<rect class="bar" x="160" y="301" width="216.3" height="18" rx="3"/><text class="l" x="384.348" y="315">11,873 <tspan class="s" dx="8">caches, ATC, exceptions, control</tspan></text>
+</g>
+</svg>
+<figcaption>LUTs by block, in the whole design placed and routed for a Zynq UltraScale+ ZU7EV. 112,185 in all.</figcaption>
+</figure>
+
+<p>The slow path is more than half of the front end, and more than ten times the
+size of the decoder that handles most instructions.</p>
+<p>And it is used for little of the code. This is the route taken by the
+instructions that are not millicode, counted in simulation of the RTL:</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th style="text-align: right;">CoreMark</th>
+<th style="text-align: right;">Mac OS, SimCity 2000</th>
+<th style="text-align: right;">Linux, an FPU test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fast path</td>
+<td style="text-align: right;">99.5%</td>
+<td style="text-align: right;">95.9%</td>
+<td style="text-align: right;">94.9%</td>
+</tr>
+<tr>
+<td><code>low68k</code></td>
+<td style="text-align: right;">0.4%</td>
+<td style="text-align: right;">3.3%</td>
+<td style="text-align: right;">3.3%</td>
+</tr>
+<tr>
+<td><code>lf68k</code></td>
+<td style="text-align: right;">0.1%</td>
+<td style="text-align: right;">0.7%</td>
+<td style="text-align: right;">0.6%</td>
+</tr>
+<tr>
+<td><code>lw68k</code></td>
+<td style="text-align: right;">under 0.1%</td>
+<td style="text-align: right;">none</td>
+<td style="text-align: right;">1.1%</td>
+</tr>
+<tr>
+<td><code>lx68k</code>, for <code>FMOVEM</code></td>
+<td style="text-align: right;">none</td>
+<td style="text-align: right;">none</td>
+<td style="text-align: right;">0.1%</td>
+</tr>
+<tr>
+<td><code>lfe68k</code>, long flows</td>
+<td style="text-align: right;">none</td>
+<td style="text-align: right;">none</td>
+<td style="text-align: right;">under 0.1%</td>
+</tr>
+</tbody>
+</table>
+<p><code>lfe68k</code> also redoes accesses that turn out to be misaligned, which are rarer
+still. These are short runs, one to four million instructions each.</p>
+<h2 id="making-it-smaller">Making it smaller<a class="headerlink" href="#making-it-smaller" title="Permanent link">&para;</a></h2>
+<p><strong><code>low68k</code> does not need to be single-cycle.</strong> It reads up to six rows and builds
+up to eight uops from them at once, so it repeats the same logic for every row
+and then packs the results. <code>lw68k</code> already does the same job a row at a time in
+a bit over a third of the area.</p>
+<p>It can't just hand its work to <code>lw68k</code> as that is now, though: <code>lw68k</code> spends about
+three cycles on a row, and <code>low68k</code> still sees a few percent of Mac OS and Linux
+code. The replacement should be a pipelined sequencer that takes a row a cycle.</p>
+<figure class="fe-fig" markdown="0">
+<svg viewBox="0 0 1000 246" role="img" aria-labelledby="fe4-t fe4-d" xmlns="http://www.w3.org/2000/svg">
+<title id="fe4-t">The slow path today and as planned</title>
+<desc id="fe4-d">Today five engines each make uops; the plan is one row sequencer and one register-list loop.</desc>
+<text class="t" x="230" y="20">Today</text>
+<text class="t" x="760" y="20">Planned</text>
+<rect class="box" x="130" y="34" width="200" height="36" rx="5"/>
+<text class="t" x="230" y="56.5">Classify</text>
+<path class="bus" d="M230,70 V88"/>
+<path class="bus" d="M50,88 H410"/>
+<path class="wire" d="M45,88 V104"/>
+<rect class="box slow" x="5" y="106" width="80" height="36" rx="5"/>
+<text class="t" x="45" y="128.5">low68k</text>
+<path class="bus" d="M45,142 V160"/>
+<path class="wire" d="M135,88 V104"/>
+<rect class="box slow" x="95" y="106" width="80" height="36" rx="5"/>
+<text class="t" x="135" y="128.5">lw68k</text>
+<path class="bus" d="M135,142 V160"/>
+<path class="wire" d="M225,88 V104"/>
+<rect class="box slow" x="185" y="106" width="80" height="36" rx="5"/>
+<text class="t" x="225" y="128.5">lf68k</text>
+<path class="bus" d="M225,142 V160"/>
+<path class="wire" d="M315,88 V104"/>
+<rect class="box slow" x="275" y="106" width="80" height="36" rx="5"/>
+<text class="t" x="315" y="128.5">lx68k</text>
+<path class="bus" d="M315,142 V160"/>
+<path class="wire" d="M405,88 V104"/>
+<rect class="box slow" x="365" y="106" width="80" height="36" rx="5"/>
+<text class="t" x="405" y="128.5">lfe68k</text>
+<path class="bus" d="M405,142 V160"/>
+<path class="bus" d="M45,160 H405"/>
+<path class="wire" d="M230,160 V176"/>
+<rect class="box" x="130" y="178" width="200" height="36" rx="5"/>
+<text class="t" x="230" y="200.5">Raw instruction queue</text>
+<text class="s" x="230" y="236">five uop generators</text>
+<rect class="box" x="660" y="34" width="200" height="36" rx="5"/>
+<text class="t" x="760" y="56.5">Classify</text>
+<path class="bus" d="M760,70 V88"/>
+<path class="bus" d="M640,88 H880"/>
+<path class="wire" d="M640,88 V104"/>
+<path class="wire" d="M880,88 V104"/>
+<rect class="box slow" x="540" y="106" width="200" height="36" rx="5"/>
+<text class="t" x="640" y="128.5">One row sequencer</text>
+<rect class="box slow" x="780" y="106" width="200" height="36" rx="5"/>
+<text class="t" x="880" y="128.5">MOVEM, FMOVEM loop</text>
+<path class="bus" d="M640,142 V160"/>
+<path class="bus" d="M880,142 V160"/>
+<path class="bus" d="M640,160 H880"/>
+<path class="wire" d="M760,160 V176"/>
+<rect class="box" x="660" y="178" width="200" height="36" rx="5"/>
+<text class="t" x="760" y="200.5">Raw instruction queue</text>
+<text class="s" x="760" y="236">a shared row reader; rows take a cycle each</text>
+</svg>
+<figcaption>A sketch, not a finished design: long and split flows still need a home in it.</figcaption>
+</figure>
+
+<p>Some of this has been tried, on an experimental branch from before the 80-bit FPU.
+These are LUTs for each block synthesized alone:</p>
+<table>
+<thead>
+<tr>
+<th>Block</th>
+<th style="text-align: right;">Before</th>
+<th style="text-align: right;">After</th>
+<th>What changed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lf68k</code></td>
+<td style="text-align: right;">13,469</td>
+<td style="text-align: right;">2,877</td>
+<td>Uops carry a small selector instead of a 32-bit constant each</td>
+</tr>
+<tr>
+<td><code>low68k</code></td>
+<td style="text-align: right;">19,385</td>
+<td style="text-align: right;">13,680</td>
+<td>The same, and a second cycle</td>
+</tr>
+<tr>
+<td><code>fetch68k</code></td>
+<td style="text-align: right;">22,133</td>
+<td style="text-align: right;">16,299</td>
+<td>One copy of the history update instead of two; fewer compares</td>
+</tr>
+</tbody>
+</table>
+<p>Only <code>low68k</code>'s second cycle changed performance, by 0.3% at most on the programs
+measured. In the whole design the front end went from 108,000 to 89,000 LUTs.</p>
+<p>What is next:</p>
+<ol>
+<li>Bring those changes to the current core.</li>
+<li>Replace <code>low68k</code> and <code>lw68k</code> with one sequencer that takes a row a cycle, and
+   measure what the extra cycles cost.</li>
+<li>Fold the other engines into it where that works.</li>
+<li>Look at <code>fetch68k</code> again: it keeps the branch history and return addresses
+   with every queued line.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.indexes", "navigation.tracking", "toc.follow", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

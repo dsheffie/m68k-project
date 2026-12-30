@@ -292,6 +292,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../front-end/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The front end
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../wombat33/" class="md-nav__link">
         
   
@@ -442,7 +469,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -464,14 +491,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -636,7 +663,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -658,14 +685,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -865,8 +892,9 @@
 <p>A functional Macintosh Quadra 800 (68040) full-system simulator: a plain,
 readable 68040 interpreter meant to be the golden reference for the uisa
 micro-engine and its RTL, plus the Quadra 800 machine around it. The address
-map and device behavior follow qemu's <code>q800</code> machine (reimplemented, not
-copied), so runs can be diffed against <code>qemu-system-m68k -M q800</code>.</p>
+map and device behavior follow QEMU's <code>q800</code> machine, so runs can be diffed
+against <code>qemu-system-m68k -M q800</code>. The memory map and the SCSI, serial and 6522
+models are ported from QEMU's MIT-licensed sources.</p>
 <h2 id="what-it-models">What it models<a class="headerlink" href="#what-it-models" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>CPU:</strong> the 68040 integer instruction set, the 68040 MMU (table walk,
@@ -881,7 +909,7 @@ copied), so runs can be diffed against <code>qemu-system-m68k -M q800</code>.</p
   the SCC console, the 53C96 ESP SCSI controller with disk and CD-ROM targets,
   SONIC Ethernet with a user-mode NAT backend, direct Linux boot, checkpoints.</li>
 </ul>
-<p>It boots Mac OS 7.5.3 from the Quadra 800's ROM, and Linux.</p>
+<p>It boots Mac OS 7.5.3 and A/UX 3.0.1 from the Quadra 800's ROM, and Linux.</p>
 <p><img alt="The Finder, with the Mac OS 7.5.3 CD open" src="../img/macos-sim-finder.png" width="640" /></p>
 <p><img alt="Speedometer's hardware window, reporting an MC68040 with its FPU and MMU" src="../img/macos-sim-hardware.png" width="640" /></p>
 <h2 id="two-execution-engines">Two execution engines<a class="headerlink" href="#two-execution-engines" title="Permanent link">&para;</a></h2>
@@ -889,14 +917,14 @@ copied), so runs can be diffed against <code>qemu-system-m68k -M q800</code>.</p
 <code>--engine uisa</code> runs guest instructions as uisa code instead: the PLA
 micro-op flows, the MOVEM sequencer and millicode, from a uisa checkout.
 uisa's loads go through the simulator's MMU and bus, and its exceptions are
-taken in uisa millicode.</p>
+taken in uisa millicode. FPU instructions still run on the interpreter in this
+mode.</p>
 <p><code>--uisa-check</code> checks every instruction uisa runs against the interpreter
 before committing it (registers, SR, PC, control registers and the bytes
-stored), so a full OS boot doubles as a uisa co-simulation.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>q800sim's source is not public yet.</p>
-</div>
+stored), so a full OS boot doubles as a uisa co-simulation. About 20
+billion instructions of SimCity 2000 under Mac OS, checked in eight stretches,
+gave no mismatches.</p>
+<p>Source: <a href="https://github.com/dsheffie/q800sim">github.com/dsheffie/q800sim</a>.</p>
 
 
 
