@@ -1023,7 +1023,7 @@
 <h1 id="ucc-the-uisa-millicode-compiler">ucc: the uisa millicode compiler<a class="headerlink" href="#ucc-the-uisa-millicode-compiler" title="Permanent link">&para;</a></h1>
 <p><code>ucc</code> compiles a small subset of C to uisa millicode assembly that
 <code>tools/uisa.py</code> assembles. It exists because millicode that is too large to
-write by hand (SoftFloat-style extended-precision FP first) still has to obey
+write by hand still has to obey
 the millicode rules: no memory stack, no spilling, a 4-deep hardware return
 stack, and register allocation across the whole program.</p>
 <p>A flex/bison front end builds an AST whose nodes emit three-address code
@@ -1612,11 +1612,8 @@ runs longer than 5 s natively or 500M ISS steps.</p>
   shrink it, would let the loop pass settle them too.</li>
 <li><strong>Scratch memory.</strong> Explicit hidden-memory storage (<code>scratch_base</code>) for
   state larger than the register file; no syntax for it yet.</li>
-<li><strong>The SoftFloat milestone.</strong> 80-bit extended precision for the 68040 FPU is
-  the next real program; it will probably need arrays in scratch memory, and will show whether z3 allocation scales (bitfield.c: 150
-  values, well under a second).</li>
-<li><strong>Faults before commits</strong> is not checked yet (intro.md says the compiler
-  will check it on SSA).</li>
+<li><strong>Faults before commits</strong> is not checked by the compiler;
+  <code>tools/prove_pnr.cc</code> checks it on the assembled millicode.</li>
 <li>Dead-flag selection of <code>.nf</code> forms, writing results straight into guest
   registers (<code>__wrg(D2, x + 1)</code> currently computes into an x register and
   moves), automatic inlining (only <code>inline</code> functions are inlined), calls
@@ -1624,7 +1621,7 @@ runs longer than 5 s natively or 500M ISS steps.</p>
   only.</li>
 </ul>
 <hr />
-<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/45ec03b">dsheffie/uisa</a> 45ec03b (main).</em></p>
+<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/9148462">dsheffie/uisa</a> 9148462 (main).</em></p>
 
 
 
