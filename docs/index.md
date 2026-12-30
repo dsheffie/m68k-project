@@ -19,6 +19,54 @@ which boots Mac OS 7.5.3 and Linux:
 
 [![Speedometer running under Mac OS 7.5.3 on the FPGA](img/macos-card-speedometer.png){ width="480" }](wombat33.md)
 
+## Performance
+
+[Speedometer](wombat33.md) 4.02 on AWS F2 FPGA cards, both designs at 100 MHz.
+Ratings are relative to a Quadra 605, which is 1.0:
+
+| Rating | m68k core, Mac OS 7.5.3 | PowerPC core |
+|---|--:|--:|
+| CPU | 4.83 | 5.46 |
+| Math | 18.14 | not recorded |
+| Graphics | 1.03 | not comparable |
+| Disk | 2.01 | 2.89 |
+| Overall (PR) | 2.08 | not recorded |
+
+- The PowerPC core is our other Macintosh design, a Power Mac 8600-class
+  machine. Its CPU test is native PowerPC code; the same test here is 68k code.
+- A Quadra 605 has no FPU, which helps explain the high Math rating.
+- The disks are image files on the host computer, so Disk depends on it too.
+
+Bare-metal benchmarks, in cycle-accurate simulation of the RTL (gcc 16.2, no FPU
+code):
+
+| Benchmark | Per MHz | At 100 MHz |
+|---|--:|--:|
+| CoreMark, `-O3` | 2.46 | 246 |
+| CoreMark, `-O2` | 2.44 | 244 |
+| Dhrystone 2.1, `-O2` | 0.87 DMIPS | 87 DMIPS |
+
+The simulated CoreMark runs are a few iterations long, not the ten seconds its
+rules ask for.
+
+## The design in numbers
+
+| Feature | This core |
+|---|---|
+| Clock | 100 MHz on the F2 card; test routes for a smaller FPGA reach 104 to 109 MHz |
+| Pipeline | 18 stages from fetch to store; one 68k instruction decoded and two uops renamed a cycle |
+| Reorder buffer | 16 uops, retiring two a cycle |
+| Registers | 256 integer, 64 floating-point (80-bit) |
+| L1 caches | 64 KB data, non-blocking; 4 KB instruction, 4-way |
+| L2 cache | 512 KB, inclusive |
+| Address translation | 16-entry instruction and data ATCs, 256-entry second level, hardware table walker |
+| Decode | 62,446 of 65,536 opwords translated by the PLA; 8,192 words of millicode for the rest |
+| Core size | 165,000 LUTs, 52,000 flip-flops, 311 36 Kb block RAMs, 4 UltraRAMs, 26 DSPs |
+| of which the front end | 112,000 LUTs |
+
+Sizes are for the core and its caches, placed and routed for a Zynq UltraScale+
+ZU7EV. [The core](core.md) has the block diagram.
+
 ## The pieces
 
 | Component | What it is | Docs |
