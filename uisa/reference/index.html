@@ -556,8 +556,6 @@
       
         
       
-        
-      
     
     
     
@@ -909,34 +907,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../softfloat/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    SoftFloat in millicode
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1126,7 +1096,7 @@
 
 
 <h1 id="reference-generated">Reference (generated)<a class="headerlink" href="#reference-generated" title="Permanent link">&para;</a></h1>
-<p>Spec version <strong>0.1-draft</strong>. 761 concrete instruction variants.</p>
+<p>Spec version <strong>0.1-draft</strong>. 797 concrete instruction variants.</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1217,7 +1187,7 @@
 <tr>
 <td>0-7</td>
 <td><code>f0</code>-<code>f7</code></td>
-<td>The guest's FP0-FP7, held as IEEE doubles (the 68881's 80-bit values are converted at the memory boundary: FMOVE.X, FMOVEM.X).</td>
+<td>The guest's FP0-FP7, 80 bits each: sign, 15-bit exponent, 64-bit significand.</td>
 </tr>
 <tr>
 <td>8-15</td>
@@ -1336,6 +1306,11 @@
 <td>signed</td>
 </tr>
 <tr>
+<td>FC</td>
+<td><code>op[31:26]</code> <code>rsv[25:25]</code> <code>rs1[24:20]</code> <code>imm[19:0]</code></td>
+<td>signed</td>
+</tr>
+<tr>
 <td>BG</td>
 <td><code>op[31:26]</code> <code>rs1[25:20]</code> <code>cond[19:19]</code> <code>imm[18:0]</code></td>
 <td>signed</td>
@@ -1428,8 +1403,8 @@
 <tr>
 <td><strong>48</strong></td>
 <td>FP</td>
-<td><em>FP</em></td>
-<td><em>FP</em></td>
+<td>FCOND</td>
+<td>GBU</td>
 <td><em>FP</em></td>
 <td><em>FP</em></td>
 <td>STC</td>
@@ -2080,6 +2055,14 @@
 <td>Guest conditional branch (Bcc, BRA via gbcc.t). cc: t f hi ls cc cs ne eq vc vs pl mi ge lt gt le. (reads nzvc)</td>
 </tr>
 <tr>
+<td><code>gb.u</code></td>
+<td>CG</td>
+<td>GBU cond=0</td>
+<td>imm</td>
+<td><code>if (uin) GNPC_SET(GPC_INSN + b);</code></td>
+<td>Guest branch if the predicate u is set (FBcc, after fcond). (reads u)</td>
+</tr>
+<tr>
 <td><code>gbz</code></td>
 <td>BG</td>
 <td>GBZ cond=0</td>
@@ -2232,132 +2215,412 @@
 <td>Debug breakpoint. (serializes)</td>
 </tr>
 <tr>
-<td><code>fadd.d</code></td>
+<td><code>fadd.r</code></td>
 <td>R</td>
 <td>FP fn=0</td>
 <td>f:rd, f:rs1, f:rs2</td>
 <td></td>
-<td>fd = fs1 + fs2 (binary64).</td>
+<td>fd = fs1 + fs2, rounded once at the FPCR's precision.</td>
 </tr>
 <tr>
-<td><code>fsub.d</code></td>
+<td><code>fadd.s</code></td>
 <td>R</td>
 <td>FP fn=1</td>
 <td>f:rd, f:rs1, f:rs2</td>
 <td></td>
-<td>fd = fs1 - fs2.</td>
+<td>fd = fs1 + fs2, rounded once at single precision.</td>
 </tr>
 <tr>
-<td><code>fmul.d</code></td>
+<td><code>fadd.d</code></td>
 <td>R</td>
 <td>FP fn=2</td>
 <td>f:rd, f:rs1, f:rs2</td>
 <td></td>
-<td>fd = fs1 * fs2.</td>
+<td>fd = fs1 + fs2, rounded once at double precision.</td>
 </tr>
 <tr>
-<td><code>fdiv.d</code></td>
-<td>R</td>
-<td>FP fn=3</td>
-<td>f:rd, f:rs1, f:rs2</td>
-<td></td>
-<td>fd = fs1 / fs2 (the shared iterative divider).</td>
-</tr>
-<tr>
-<td><code>fsqrt.d</code></td>
+<td><code>fsub.r</code></td>
 <td>R</td>
 <td>FP fn=4</td>
-<td>f:rd, f:rs1</td>
+<td>f:rd, f:rs1, f:rs2</td>
 <td></td>
-<td>fd = sqrt(fs1) (the shared iterative divider).</td>
+<td>fd = fs1 - fs2, rounded once at the FPCR's precision.</td>
 </tr>
 <tr>
-<td><code>fmul.s</code></td>
+<td><code>fsub.s</code></td>
 <td>R</td>
 <td>FP fn=5</td>
 <td>f:rd, f:rs1, f:rs2</td>
 <td></td>
-<td>fd = fs1 * fs2 (binary32, operands and result in bits 31:0).</td>
+<td>fd = fs1 - fs2, rounded once at single precision.</td>
 </tr>
 <tr>
-<td><code>fdiv.s</code></td>
+<td><code>fsub.d</code></td>
 <td>R</td>
 <td>FP fn=6</td>
 <td>f:rd, f:rs1, f:rs2</td>
 <td></td>
-<td>fd = fs1 / fs2 (binary32).</td>
+<td>fd = fs1 - fs2, rounded once at double precision.</td>
 </tr>
 <tr>
-<td><code>fcvt.s.d</code></td>
-<td>R</td>
-<td>FP fn=7</td>
-<td>f:rd, f:rs1</td>
-<td></td>
-<td>fd = fs1 rounded to binary32 (overflow, underflow, inexact; a NaN keeps its sign and payload top, quieted).</td>
-</tr>
-<tr>
-<td><code>fcvt.d.s</code></td>
+<td><code>fmul.r</code></td>
 <td>R</td>
 <td>FP fn=8</td>
-<td>f:rd, f:rs1</td>
+<td>f:rd, f:rs1, f:rs2</td>
 <td></td>
-<td>fd = the binary32 in fs1 widened to binary64 (exact; a signaling NaN is quieted and raises invalid).</td>
+<td>fd = fs1 * fs2, rounded once at the FPCR's precision.</td>
 </tr>
 <tr>
-<td><code>fmov.d</code></td>
+<td><code>fmul.s</code></td>
 <td>R</td>
 <td>FP fn=9</td>
+<td>f:rd, f:rs1, f:rs2</td>
+<td></td>
+<td>fd = fs1 * fs2, rounded once at single precision.</td>
+</tr>
+<tr>
+<td><code>fmul.d</code></td>
+<td>R</td>
+<td>FP fn=10</td>
+<td>f:rd, f:rs1, f:rs2</td>
+<td></td>
+<td>fd = fs1 * fs2, rounded once at double precision.</td>
+</tr>
+<tr>
+<td><code>fdiv.r</code></td>
+<td>R</td>
+<td>FP fn=12</td>
+<td>f:rd, f:rs1, f:rs2</td>
+<td></td>
+<td>fd = fs1 / fs2 (the iterative divider), rounded once at the FPCR's precision.</td>
+</tr>
+<tr>
+<td><code>fdiv.s</code></td>
+<td>R</td>
+<td>FP fn=13</td>
+<td>f:rd, f:rs1, f:rs2</td>
+<td></td>
+<td>fd = fs1 / fs2 (the iterative divider), rounded once at single precision.</td>
+</tr>
+<tr>
+<td><code>fdiv.d</code></td>
+<td>R</td>
+<td>FP fn=14</td>
+<td>f:rd, f:rs1, f:rs2</td>
+<td></td>
+<td>fd = fs1 / fs2 (the iterative divider), rounded once at double precision.</td>
+</tr>
+<tr>
+<td><code>fsqrt.r</code></td>
+<td>R</td>
+<td>FP fn=16</td>
 <td>f:rd, f:rs1</td>
 <td></td>
-<td>fd = fs1, all 64 bits. No exceptions.</td>
+<td>fd = sqrt(fs1) (the iterative divider), rounded once at the FPCR's precision.</td>
+</tr>
+<tr>
+<td><code>fsqrt.s</code></td>
+<td>R</td>
+<td>FP fn=17</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = sqrt(fs1) (the iterative divider), rounded once at single precision.</td>
+</tr>
+<tr>
+<td><code>fsqrt.d</code></td>
+<td>R</td>
+<td>FP fn=18</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = sqrt(fs1) (the iterative divider), rounded once at double precision.</td>
+</tr>
+<tr>
+<td><code>fround.r</code></td>
+<td>R</td>
+<td>FP fn=20</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = fs1 (FMOVE), rounded once at the FPCR's precision.</td>
+</tr>
+<tr>
+<td><code>fround.s</code></td>
+<td>R</td>
+<td>FP fn=21</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = fs1 (FMOVE), rounded once at single precision.</td>
+</tr>
+<tr>
+<td><code>fround.d</code></td>
+<td>R</td>
+<td>FP fn=22</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = fs1 (FMOVE), rounded once at double precision.</td>
+</tr>
+<tr>
+<td><code>fneg.r</code></td>
+<td>R</td>
+<td>FP fn=24</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = -fs1, rounded once at the FPCR's precision.</td>
+</tr>
+<tr>
+<td><code>fneg.s</code></td>
+<td>R</td>
+<td>FP fn=25</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = -fs1, rounded once at single precision.</td>
 </tr>
 <tr>
 <td><code>fneg.d</code></td>
 <td>R</td>
-<td>FP fn=10</td>
+<td>FP fn=26</td>
 <td>f:rd, f:rs1</td>
 <td></td>
-<td>fd = fs1 with bit 63 inverted (NaNs too). No exceptions.</td>
+<td>fd = -fs1, rounded once at double precision.</td>
+</tr>
+<tr>
+<td><code>fabs.r</code></td>
+<td>R</td>
+<td>FP fn=28</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd =</td>
+</tr>
+<tr>
+<td><code>fabs.s</code></td>
+<td>R</td>
+<td>FP fn=29</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd =</td>
 </tr>
 <tr>
 <td><code>fabs.d</code></td>
 <td>R</td>
-<td>FP fn=11</td>
+<td>FP fn=30</td>
 <td>f:rd, f:rs1</td>
 <td></td>
-<td>fd = fs1 with bit 63 cleared (NaNs too). No exceptions.</td>
+<td>fd =</td>
+</tr>
+<tr>
+<td><code>fscale</code></td>
+<td>R</td>
+<td>FP fn=32</td>
+<td>f:rd, f:rs1, f:rs2</td>
+<td></td>
+<td>fd = fs1 * 2^n, n = fs2 chopped to an integer, at the FPCR's precision.</td>
+</tr>
+<tr>
+<td><code>fsglmul</code></td>
+<td>R</td>
+<td>FP fn=36</td>
+<td>f:rd, f:rs1, f:rs2</td>
+<td></td>
+<td>fd = fs1 * fs2, the significands truncated to 24 bits, the product rounded to 24 in the extended range (FSGLMUL).</td>
+</tr>
+<tr>
+<td><code>fsgldiv</code></td>
+<td>R</td>
+<td>FP fn=37</td>
+<td>f:rd, f:rs1, f:rs2</td>
+<td></td>
+<td>fd = fs1 / fs2, as fsglmul (FSGLDIV; the iterative divider).</td>
+</tr>
+<tr>
+<td><code>fint</code></td>
+<td>R</td>
+<td>FP fn=38</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = fs1 rounded to an integral value in the FPCR's mode; the precision is always extended.</td>
+</tr>
+<tr>
+<td><code>fintrz</code></td>
+<td>R</td>
+<td>FP fn=39</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = fs1 chopped to an integral value; always extended.</td>
+</tr>
+<tr>
+<td><code>fgetexp</code></td>
+<td>R</td>
+<td>FP fn=40</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = fs1's unbiased exponent; always extended.</td>
+</tr>
+<tr>
+<td><code>fgetman</code></td>
+<td>R</td>
+<td>FP fn=41</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = fs1's significand, in [1, 2) with its sign; always extended.</td>
+</tr>
+<tr>
+<td><code>fcmp</code></td>
+<td>R</td>
+<td>FP fn=42</td>
+<td>f:rs1, f:rs2</td>
+<td></td>
+<td>The condition codes of fs1 - fs2 (N, Z, NAN; I is cleared); no flag but SNAN.</td>
+</tr>
+<tr>
+<td><code>ftst</code></td>
+<td>R</td>
+<td>FP fn=43</td>
+<td>f:rs1</td>
+<td></td>
+<td>The condition codes of fs1; no flag but SNAN.</td>
+</tr>
+<tr>
+<td><code>fmovecr</code></td>
+<td>R</td>
+<td>FP fn=44</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = the 68881's constant at ROM offset fs1[6:0] (the low bits of its significand), its significand rounded to the FPCR's precision in the extended range.</td>
+</tr>
+<tr>
+<td><code>fexc</code></td>
+<td>R</td>
+<td>FP fn=45</td>
+<td></td>
+<td></td>
+<td>The FPSR exception byte = CSR fflags's (the last conversion for a store), ORed into the accrued exceptions as the 68881 does; the condition codes keep their value.</td>
+</tr>
+<tr>
+<td><code>fcond</code></td>
+<td>FC</td>
+<td>FCOND</td>
+<td>cc, imm</td>
+<td></td>
+<td>u = the FP condition cc (its code in the rs1 field; not a register) on the FPSR's condition codes. Unless imm (the branch's displacement) is odd, CSR fpused = 1 and a signaling condition with NAN set sets BSUN and accrued IOP; the rest of the FPSR and the FPIAR keep their values. (writes u)</td>
+</tr>
+<tr>
+<td><code>fmov.x</code></td>
+<td>R</td>
+<td>FP fn=48</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = fs1, all 80 bits; the FPSR is not touched.</td>
 </tr>
 <tr>
 <td><code>fsethi</code></td>
 <td>R</td>
-<td>FP fn=16</td>
-<td>f:rd, rs1</td>
+<td>FP fn=49</td>
+<td>f:rd, rs1, rs2</td>
 <td></td>
-<td>fd[63:32] = rs1; fd[31:0] keeps its value (fd is a source). An integer-to-FP move.</td>
+<td>fd = {sign and exponent rs1[31:16], significand rs2:0}: the first two longwords of an extended value in memory.</td>
 </tr>
 <tr>
 <td><code>fsetlo</code></td>
 <td>R</td>
-<td>FP fn=17</td>
+<td>FP fn=50</td>
 <td>f:rd, rs1</td>
 <td></td>
-<td>fd[31:0] = rs1; fd[63:32] keeps its value (fd is a source).</td>
+<td>fd's significand[31:0] = rs1; the rest keeps its value (fd is a source).</td>
+</tr>
+<tr>
+<td><code>fgetex</code></td>
+<td>R</td>
+<td>FP fn=51</td>
+<td>rd, f:rs1</td>
+<td></td>
+<td>rd = {sign and exponent of fs1, 16 zeros}: the first longword of an extended value in memory.</td>
 </tr>
 <tr>
 <td><code>fgethi</code></td>
 <td>R</td>
-<td>FP fn=18</td>
+<td>FP fn=52</td>
 <td>rd, f:rs1</td>
 <td></td>
-<td>rd = fs1[63:32]. An FP-to-integer move.</td>
+<td>rd = fs1's significand[63:32].</td>
 </tr>
 <tr>
 <td><code>fgetlo</code></td>
 <td>R</td>
-<td>FP fn=19</td>
+<td>FP fn=53</td>
 <td>rd, f:rs1</td>
 <td></td>
-<td>rd = fs1[31:0].</td>
+<td>rd = fs1's significand[31:0].</td>
+</tr>
+<tr>
+<td><code>fcvt.x.l</code></td>
+<td>R</td>
+<td>FP fn=56</td>
+<td>f:rd, rs1</td>
+<td></td>
+<td>fd = the 32-bit integer rs1 (exact).</td>
+</tr>
+<tr>
+<td><code>fcvt.x.s</code></td>
+<td>R</td>
+<td>FP fn=57</td>
+<td>f:rd, rs1</td>
+<td></td>
+<td>fd = the single rs1 (exact; a NaN keeps its payload, signaling or not).</td>
+</tr>
+<tr>
+<td><code>fcvt.x.d</code></td>
+<td>R</td>
+<td>FP fn=58</td>
+<td>f:rd, rs1, rs2</td>
+<td></td>
+<td>fd = the double rs1:rs2 (exact, as fcvt.x.s).</td>
+</tr>
+<tr>
+<td><code>fcvt.l.x</code></td>
+<td>R</td>
+<td>FP fn=60</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd's significand[63:32] = fs1 rounded in the FPCR's mode to 32 bits, saturated (OPERR), sign-extended (fgethi reads it); a NaN gives the top bits of its quieted significand.</td>
+</tr>
+<tr>
+<td><code>fcvt.w.x</code></td>
+<td>R</td>
+<td>FP fn=61</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd's significand[63:32] = fs1 rounded in the FPCR's mode to 16 bits, saturated (OPERR), sign-extended (fgethi reads it); a NaN gives the top bits of its quieted significand.</td>
+</tr>
+<tr>
+<td><code>fcvt.b.x</code></td>
+<td>R</td>
+<td>FP fn=62</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd's significand[63:32] = fs1 rounded in the FPCR's mode to 8 bits, saturated (OPERR), sign-extended (fgethi reads it); a NaN gives the top bits of its quieted significand.</td>
+</tr>
+<tr>
+<td><code>fcvt.s.x</code></td>
+<td>R</td>
+<td>FP fn=63</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd's significand[63:32] = fs1 rounded to single, its 32-bit image (fgethi reads it); a NaN is quieted and truncated.</td>
+</tr>
+<tr>
+<td><code>fcvt.d.x</code></td>
+<td>R</td>
+<td>FP fn=64</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd's significand = fs1 rounded to double, as its 64-bit image (fgethi, fgetlo read it); a NaN is quieted and truncated.</td>
+</tr>
+<tr>
+<td><code>fcvt.x.x</code></td>
+<td>R</td>
+<td>FP fn=65</td>
+<td>f:rd, f:rs1</td>
+<td></td>
+<td>fd = fs1 as FMOVE.X stores it: normalized, a NaN quieted.</td>
 </tr>
 </tbody>
 </table>
@@ -3460,13 +3723,13 @@ Syntax: <code>ld.32.gd rd, disp(rs1)</code>; stores take the data register in th
 <td>0x22</td>
 <td><code>fpiar</code></td>
 <td>all</td>
-<td>68881 FPIAR: the address of the last FP instruction that set it.</td>
+<td>68881 FPIAR: the address of the last FP instruction that set it (the FP ops with <code>sets: fpsr</code> do).</td>
 </tr>
 <tr>
 <td>0x23</td>
 <td><code>fflags</code></td>
-<td><code>0x0000001f</code></td>
-<td>IEEE exceptions accrued by the FP ops: NV 4, DZ 3, OF 2, UF 1, NX 0. Every FP arithmetic or conversion op ORs in what it raises; a read sees every older FP op's flags (an implementation orders it after them).</td>
+<td><code>0x0000ff00</code></td>
+<td>The exceptions of the last FP conversion for a store, in the FPSR exception byte's bits (SNAN 14, OPERR 13, OVFL 12, UNFL 11, INEX2 9). Written by every op with sets fflags; a read sees every older FP op's.</td>
 </tr>
 <tr>
 <td>0x24</td>
@@ -3615,7 +3878,7 @@ Syntax: <code>ld.32.gd rd, disp(rs1)</code>; stores take the data register in th
 <li><code>x2</code>: millicode PC</li>
 </ul>
 <hr />
-<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/83a5f9c">dsheffie/uisa</a> 83a5f9c (main).</em></p>
+<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/45ec03b">dsheffie/uisa</a> 45ec03b (main).</em></p>
 
 
 

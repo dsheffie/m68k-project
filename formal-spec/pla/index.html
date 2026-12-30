@@ -647,8 +647,6 @@
       
         
       
-        
-      
     
     
     
@@ -802,34 +800,6 @@
     
   
     The ucc compiler
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../uisa/softfloat/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    SoftFloat in millicode
   
 
     
@@ -1020,8 +990,7 @@ symbolically from its entry: x1 holds the opword, x2 / x3 the 8 bytes after it
 fall-through, gpc the instruction's pc. Branches fork, paths merge at the same
 micro-pc. Every exit is compared with the spec, and so is the exception path
 (zero divide: vector 5, TRAPV: vector 7). <code>brk</code> paths, where the core stops,
-are excluded and noted. An opword with no routine is <code>UNHANDLED no millicode
-routine</code>.</p>
+are excluded and noted. An opword with no routine is <code>UNHANDLED no millicode routine</code>.</p>
 <p>DIVx.L with a 64-bit dividend (the bit-serial <code>divl</code> routine) times out:
 equating a shift-and-subtract loop with one division is a divider-equivalence
 proof that needs a loop invariant this tool does not have.</p>
@@ -1062,7 +1031,7 @@ z3 and Bitwuzla itself, at the versions pinned in <code>../solvers/CMakeLists.tx
 not used.</p>
 <p>See <a href="../examples/">../EXAMPLES.md</a> for worked examples.</p>
 <hr />
-<p><em>Pulled from <a href="https://github.com/dsheffie/m68k-formal-spec/tree/f7a9192">dsheffie/m68k-formal-spec</a> f7a9192.</em></p>
+<p><em>Pulled from <a href="https://github.com/dsheffie/m68k-formal-spec/tree/d7b8be3">dsheffie/m68k-formal-spec</a> d7b8be3.</em></p>
 
 
 

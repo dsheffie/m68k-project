@@ -16,8 +16,6 @@
         <link rel="prev" href="../flows/">
       
       
-        <link rel="next" href="../softfloat/">
-      
       
         
       
@@ -556,8 +554,6 @@
       
         
       
-        
-      
     
     
     
@@ -859,34 +855,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../softfloat/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    SoftFloat in millicode
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1056,8 +1024,7 @@ Labels must be unique across all sources (checked). <code>millicode/bitfield.c</
 <li>Types: <code>u8 u16 u32 u64 s8 s16 s32 s64</code>, plus <code>int</code> (= <code>s32</code>), <code>unsigned</code>
   (= <code>u32</code>) and <code>void</code>. Every value is kept canonical for its type (u8
   zero-extended, s8 sign-extended, ...), so promotion costs nothing.</li>
-<li>Integer constants follow C with <code>s32 u32 s64 u64</code> in place of <code>int
-  unsigned long long unsigned long long</code>: the first type that holds the value
+<li>Integer constants follow C with <code>s32 u32 s64 u64</code> in place of <code>int unsigned long long unsigned long long</code>: the first type that holds the value
   (unsigned only for hex/octal or with a <code>u</code> suffix); <code>ll</code>/<code>ull</code> force 64 bits.</li>
 <li>C's integer promotions and usual arithmetic conversions; casts. <code>&gt;&gt;</code> is
   arithmetic on signed and logical on unsigned (promoted) operands; <code>/ %</code>
@@ -1089,8 +1056,7 @@ Labels must be unique across all sources (checked). <code>millicode/bitfield.c</
 <li><code>entry void name(void)</code> declares a millicode entry point: it is dispatched
   to (never called), may use the entry-ABI intrinsics, cannot return, and
   every path must end in a no-return intrinsic (<code>__gexit</code>, <code>__gfault</code>, ...).</li>
-<li><code>extern T name(params) asm("ARGS -&gt; RESULTS; reads R...; clobbers R...;
-  depth N");</code> declares a hand-written routine in <code>millicode/*.s</code> and its
+<li><code>extern T name(params) asm("ARGS -&gt; RESULTS; reads R...; clobbers R...; depth N");</code> declares a hand-written routine in <code>millicode/*.s</code> and its
   register contract, so C millicode can call shared assembly helpers. ARGS
   and RESULTS name one x register per word (a two-word struct result comes
   back in two); <code>reads</code> lists entry-ABI registers (x1-x4) the routine reads,
@@ -1102,8 +1068,7 @@ Labels must be unique across all sources (checked). <code>millicode/bitfield.c</
   call: nothing live across it is allocated to them, and a fixed register
   (an entry-ABI value) still needed after the call is an error. Example
   (<code>millicode/bitfield.c</code>):
-  <code>extern ea_res ea_addr(u32 ea, u32 size, u32 ext_off) asm("x20 x21 x22 -&gt;
-  x23 x4; reads x2 x3 x4; clobbers x16-x19 x24-x26; depth 3");</code></li>
+  <code>extern ea_res ea_addr(u32 ea, u32 size, u32 ext_off) asm("x20 x21 x22 -&gt; x23 x4; reads x2 x3 x4; clobbers x16-x19 x24-x26; depth 3");</code></li>
 <li>Not in the millicode language: pointers, arrays, unions, floats, globals
   that are not constants, the comma operator, char literals, string literals
   outside <code>asm("...")</code>, and the preprocessor beyond <code>#include</code>. Pointers,
@@ -1156,14 +1121,12 @@ ever see 32-bit values and each word is allocated, and dies, on its own.</p>
 <code>u32</code>).</p>
 <h2 id="intrinsics">Intrinsics<a class="headerlink" href="#intrinsics" title="Permanent link">&para;</a></h2>
 <p>A <code>switch</code> with three or more cases becomes an n-way <code>bx</code> jump table (one
-<code>jal</code> slot per value) when its cases are small: <code>switch ((x &gt;&gt; k) &amp; (2^w -
-1))</code> (k and the mask literals or named constants, w &lt;= 15) indexes the table
+<code>jal</code> slot per value) when its cases are small: <code>switch ((x &gt;&gt; k) &amp; (2^w - 1))</code> (k and the mask literals or named constants, w &lt;= 15) indexes the table
 with that field of x directly, with no range check; any other 32-bit switch
 whose cases all lie in 0..63 checks the range (one branch to default) and
 then indexes. Other switches (negative or larger cases, 64-bit values, fewer
 cases) are compare chains.</p>
-<p><code>(x &gt;&gt; k) &amp; (2^w - 1)</code> compiles to one <code>bfextui</code> (the assembler's <code>extract
-rd, x, k, w</code>), as does a mask too wide for <code>andi</code>.</p>
+<p><code>(x &gt;&gt; k) &amp; (2^w - 1)</code> compiles to one <code>bfextui</code> (the assembler's <code>extract rd, x, k, w</code>), as does a mask too wide for <code>andi</code>.</p>
 <p><code>compiler/gen_intrinsics.py</code> generates the intrinsic table from
 <code>spec/uisa.yaml</code> through <code>tools/uisa.py</code>; nothing is hand-maintained. Every
 uisa instruction except millicode control flow (<code>jal jalr call ret b.* bcc.*</code>,
@@ -1240,8 +1203,7 @@ which the compiler emits itself) and <code>lui/auipc</code> is available as
   (x2), <code>__ext23()</code> (x3), <code>__next_pc()</code> (x4), from the spec's <code>insn</code> entry
   point.</li>
 <li>Predefined constants from the spec: <code>D0..D7 A0..A7 GPC GSR</code> (indices for
-  <code>__rdg</code>/<code>__wrg</code>), <code>CSR_&lt;NAME&gt;</code> for every CSR, <code>CCR_X CCR_N CCR_Z CCR_V
-  CCR_C</code> (bit masks in the <code>rdccr</code>/<code>wrccr</code> layout).</li>
+  <code>__rdg</code>/<code>__wrg</code>), <code>CSR_&lt;NAME&gt;</code> for every CSR, <code>CCR_X CCR_N CCR_Z CCR_V CCR_C</code> (bit masks in the <code>rdccr</code>/<code>wrccr</code> layout).</li>
 <li><code>__gexit __gfault __gfaultr __halt __brk</code> end control flow.</li>
 <li>Flags are not modelled as values: intrinsics that read or write the renamed
   flags keep their program order, and the compiler never reorders anything.</li>
@@ -1361,7 +1323,7 @@ Chaitin-Briggs allocator instead (below).</p>
   registers: within each block in millicode (a constant kept live across
   blocks would hold a register everywhere, and millicode cannot spill),
   across the dominator tree in program mode. Together they remove about 4%
-  of the millicode (<code>fpu.c</code>, the softfloat tests) and 12% of program-mode
+  of the millicode and 12% of program-mode
   code, which also runs about 17% fewer instructions.
 - <strong>Loop-invariant code motion.</strong> Once the rest has settled, and again
   after legalization (so materialized constants and <code>lui</code> address halves
@@ -1635,7 +1597,7 @@ runs longer than 5 s natively or 500M ISS steps.</p>
   only.</li>
 </ul>
 <hr />
-<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/83a5f9c">dsheffie/uisa</a> 83a5f9c (main).</em></p>
+<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/45ec03b">dsheffie/uisa</a> 45ec03b (main).</em></p>
 
 
 

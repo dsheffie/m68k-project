@@ -623,8 +623,6 @@
       
         
       
-        
-      
     
     
     
@@ -791,34 +789,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../uisa/softfloat/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    SoftFloat in millicode
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -902,8 +872,8 @@ copied), so runs can be diffed against <code>qemu-system-m68k -M q800</code>.</p
 <li><strong>CPU:</strong> the 68040 integer instruction set, the 68040 MMU (table walk,
   transparent translation, PTEST), exceptions with 68040 frames, interrupts,
   STOP, trace.</li>
-<li><strong>FPU:</strong> the operations the core runs natively, with the arithmetic in
-  SoftFloat-3 binary64 and the 68881's NaN and underflow rules. The rest
+<li><strong>FPU:</strong> the operations the core runs natively, in 80-bit
+  extended precision with the 68881's NaN and underflow rules. The rest
   (transcendentals, packed decimal) trap to the system's software, as on a real
   68040, so the core and the simulator agree. This is the reference for uisa's
   FP extension.</li>
