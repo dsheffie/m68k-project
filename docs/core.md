@@ -253,6 +253,9 @@ in the stages they occupy. Dashed lines are redirects and the shorter path after
 
 ## Fetch
 
+This section and the next two are a summary; [the front end](front-end.md) has a
+page of its own.
+
 A 512-entry predictor picks the next fetch pc every cycle. The full prediction
 (a branch target buffer, a small TAGE, an indirect-jump table and a return
 stack) is ready a cycle later and overrides it, at a cost of one cycle when the
@@ -287,8 +290,7 @@ One 68k instruction is decoded a cycle, by one of two paths:
 - **Banked registers:** the 256 integer registers are three banks, each with a
   single write port: ALU results, loads, and address-register updates.
 - **Folded updates:** the address update of `(An)+` and `-(An)` rides
-  on the load or store itself instead of taking a uop of its own. (This and
-  the third bank are newer than the FPGA build in wombat33's screenshots.)
+  on the load or store itself instead of taking a uop of its own.
 - **Recovery:** mispredicts restart when the branch retires, by copying the
   retired register map. There are no checkpoints.
 - **Memory:** a non-blocking 64 KB L1D, a 16-entry data ATC backed by a
@@ -296,7 +298,8 @@ One 68k instruction is decoded a cycle, by one of two paths:
   512 KB L2.
 - **FPU:** 80-bit registers, with the 68040's rounding, NaN rules and
   exception flags. Common FP instructions, FBcc included, are decoded straight
-  to uops; FP uops issue in order.
+  to uops; FP uops issue in order. Exceptions the program enables are not
+  trapped yet.
 
 As on a 68040, the transcendentals and packed decimal trap to the
 operating system's software. Trace, address errors and the other 68040
@@ -305,8 +308,10 @@ exceptions are taken in millicode.
 ## Checking
 
 In simulation the core runs in lockstep with [q800sim](q800sim.md), which
-checks it at every 68k instruction boundary. For the FPGA, the synthesized
-netlist is also simulated against the source.
+checks it at every 68k instruction boundary, on directed tests, random programs
+and Linux. The uop flows themselves are being
+[proved against a formal 68020 specification](formal-spec/pla.md). For the FPGA,
+the synthesized netlist is also simulated against the source.
 
 !!! note
     The core's source is not public yet.

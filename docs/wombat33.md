@@ -13,9 +13,8 @@ Speedometer 4.02 under Mac OS 7.5.3, on the card:
 
 ![Speedometer's results window, with a message saying the tests are done](img/macos-card-results.png){ width="640" }
 
-The ratings are relative to a Quadra 605, which is 1.0. These screens are from
-before the FPU went to 80 bits; the [current ratings](index.md#performance) have
-Math at 18.14.
+The ratings are relative to a Quadra 605, which is 1.0. The
+[overview](index.md#performance) compares them with our PowerPC design's.
 
 ## What is in hardware
 

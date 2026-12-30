@@ -3,8 +3,9 @@
 A functional Macintosh Quadra 800 (68040) full-system simulator: a plain,
 readable 68040 interpreter meant to be the golden reference for the uisa
 micro-engine and its RTL, plus the Quadra 800 machine around it. The address
-map and device behavior follow qemu's `q800` machine (reimplemented, not
-copied), so runs can be diffed against `qemu-system-m68k -M q800`.
+map and device behavior follow QEMU's `q800` machine, so runs can be diffed
+against `qemu-system-m68k -M q800`. The memory map and the SCSI, serial and 6522
+models are ported from QEMU's MIT-licensed sources.
 
 ## What it models
 
@@ -20,7 +21,7 @@ copied), so runs can be diffed against `qemu-system-m68k -M q800`.
   the SCC console, the 53C96 ESP SCSI controller with disk and CD-ROM targets,
   SONIC Ethernet with a user-mode NAT backend, direct Linux boot, checkpoints.
 
-It boots Mac OS 7.5.3 from the Quadra 800's ROM, and Linux.
+It boots Mac OS 7.5.3 and A/UX 3.0.1 from the Quadra 800's ROM, and Linux.
 
 ![The Finder, with the Mac OS 7.5.3 CD open](img/macos-sim-finder.png){ width="640" }
 
@@ -32,11 +33,13 @@ It boots Mac OS 7.5.3 from the Quadra 800's ROM, and Linux.
 `--engine uisa` runs guest instructions as uisa code instead: the PLA
 micro-op flows, the MOVEM sequencer and millicode, from a uisa checkout.
 uisa's loads go through the simulator's MMU and bus, and its exceptions are
-taken in uisa millicode.
+taken in uisa millicode. FPU instructions still run on the interpreter in this
+mode.
 
 `--uisa-check` checks every instruction uisa runs against the interpreter
 before committing it (registers, SR, PC, control registers and the bytes
-stored), so a full OS boot doubles as a uisa co-simulation.
+stored), so a full OS boot doubles as a uisa co-simulation. About 20
+billion instructions of SimCity 2000 under Mac OS, checked in eight stretches,
+gave no mismatches.
 
-!!! note
-    q800sim's source is not public yet.
+Source: [github.com/dsheffie/q800sim](https://github.com/dsheffie/q800sim).
