@@ -296,6 +296,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Performance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-design-in-numbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The design in numbers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-pieces" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -821,6 +843,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Performance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-design-in-numbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The design in numbers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-pieces" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -876,6 +920,134 @@ take the PLA path (see <a href="uisa/flows/">PLA flow coverage</a>).</p>
 <p>The core runs on an FPGA at 100 MHz as a Quadra 800, <a href="wombat33/">wombat33</a>,
 which boots Mac OS 7.5.3 and Linux:</p>
 <p><a href="wombat33/"><img alt="Speedometer running under Mac OS 7.5.3 on the FPGA" src="img/macos-card-speedometer.png" width="480" /></a></p>
+<h2 id="performance">Performance<a class="headerlink" href="#performance" title="Permanent link">&para;</a></h2>
+<p><a href="wombat33/">Speedometer</a> 4.02 on AWS F2 FPGA cards, both designs at 100 MHz.
+Ratings are relative to a Quadra 605, which is 1.0:</p>
+<table>
+<thead>
+<tr>
+<th>Rating</th>
+<th style="text-align: right;">m68k core, Mac OS 7.5.3</th>
+<th style="text-align: right;">PowerPC core</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU</td>
+<td style="text-align: right;">4.83</td>
+<td style="text-align: right;">5.46</td>
+</tr>
+<tr>
+<td>Math</td>
+<td style="text-align: right;">18.14</td>
+<td style="text-align: right;">not recorded</td>
+</tr>
+<tr>
+<td>Graphics</td>
+<td style="text-align: right;">1.03</td>
+<td style="text-align: right;">not comparable</td>
+</tr>
+<tr>
+<td>Disk</td>
+<td style="text-align: right;">2.01</td>
+<td style="text-align: right;">2.89</td>
+</tr>
+<tr>
+<td>Overall (PR)</td>
+<td style="text-align: right;">2.08</td>
+<td style="text-align: right;">not recorded</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The PowerPC core is our other Macintosh design, a Power Mac 8600-class
+  machine. Its CPU test is native PowerPC code; the same test here is 68k code.</li>
+<li>A Quadra 605 has no FPU, which helps explain the high Math rating.</li>
+<li>The disks are image files on the host computer, so Disk depends on it too.</li>
+</ul>
+<p>Bare-metal benchmarks, in cycle-accurate simulation of the RTL (gcc 16.2, no FPU
+code):</p>
+<table>
+<thead>
+<tr>
+<th>Benchmark</th>
+<th style="text-align: right;">Per MHz</th>
+<th style="text-align: right;">At 100 MHz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CoreMark, <code>-O3</code></td>
+<td style="text-align: right;">2.46</td>
+<td style="text-align: right;">246</td>
+</tr>
+<tr>
+<td>CoreMark, <code>-O2</code></td>
+<td style="text-align: right;">2.44</td>
+<td style="text-align: right;">244</td>
+</tr>
+<tr>
+<td>Dhrystone 2.1, <code>-O2</code></td>
+<td style="text-align: right;">0.87 DMIPS</td>
+<td style="text-align: right;">87 DMIPS</td>
+</tr>
+</tbody>
+</table>
+<p>The simulated CoreMark runs are a few iterations long, not the ten seconds its
+rules ask for.</p>
+<h2 id="the-design-in-numbers">The design in numbers<a class="headerlink" href="#the-design-in-numbers" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>This core</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clock</td>
+<td>100 MHz on the F2 card; test routes for a smaller FPGA reach 104 to 109 MHz</td>
+</tr>
+<tr>
+<td>Pipeline</td>
+<td>18 stages from fetch to store; one 68k instruction decoded and two uops renamed a cycle</td>
+</tr>
+<tr>
+<td>Reorder buffer</td>
+<td>16 uops, retiring two a cycle</td>
+</tr>
+<tr>
+<td>Registers</td>
+<td>256 integer, 64 floating-point (80-bit)</td>
+</tr>
+<tr>
+<td>L1 caches</td>
+<td>64 KB data, non-blocking; 4 KB instruction, 4-way</td>
+</tr>
+<tr>
+<td>L2 cache</td>
+<td>512 KB, inclusive</td>
+</tr>
+<tr>
+<td>Address translation</td>
+<td>16-entry instruction and data ATCs, 256-entry second level, hardware table walker</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>62,446 of 65,536 opwords translated by the PLA; 8,192 words of millicode for the rest</td>
+</tr>
+<tr>
+<td>Core size</td>
+<td>165,000 LUTs, 52,000 flip-flops, 311 36 Kb block RAMs, 4 UltraRAMs, 26 DSPs</td>
+</tr>
+<tr>
+<td>of which the front end</td>
+<td>112,000 LUTs</td>
+</tr>
+</tbody>
+</table>
+<p>Sizes are for the core and its caches, placed and routed for a Zynq UltraScale+
+ZU7EV. <a href="core/">The core</a> has the block diagram.</p>
 <h2 id="the-pieces">The pieces<a class="headerlink" href="#the-pieces" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
