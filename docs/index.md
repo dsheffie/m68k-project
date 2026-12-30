@@ -7,7 +7,7 @@ derived from superdupersparc. The core executes only a micro-op ISA, **uisa**;
 - **PLA path.** Common 68k instructions are length-decoded in hardware and
   translated by PLAs directly into internal uops.
 - **Millicode path.** Everything else (complex addressing modes,
-  bitfields, BCD, exceptions, MMU and cache control, floating point) jumps to
+  bitfields, BCD, exceptions, MMU and cache control, the rarer floating point) jumps to
   millicode: ordinary uisa code in hidden memory, written in a C subset and
   compiled by our own compiler, `ucc`.
 

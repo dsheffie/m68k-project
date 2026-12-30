@@ -5,8 +5,8 @@ out-of-order SPARC V8 core (itself forked from r9999). It is a 32-bit
 renamed machine with flags, and it executes only the
 [uisa micro-op ISA](uisa/index.md): its ALU (`uisa_alu.sv`), guest-semantic
 ops (`uisa_gop.sv`) and uisa decoder are built from the tables uisa generates
-from `spec/uisa.yaml`, and the FPU is the core's double-precision unit, which
-uisa's FP extension exposes to millicode.
+from `spec/uisa.yaml`. The FPU computes in the 68881's 80-bit extended format,
+and uisa's FP extension is its operations.
 
 All of it is RTL, front end included, and it runs on an FPGA at 100 MHz in
 [wombat33](wombat33.md), a Quadra 800.
@@ -142,7 +142,7 @@ rest are documented in the [uisa reference](uisa/reference.md).
 <path class="wire" d="M672,498 H632"/>
 <rect class="box" x="340" y="529" width="290" height="44" rx="5"/>
 <text class="t" x="485" y="548.5">Raw instruction queue · 4</text>
-<text class="s" x="485" y="563.5">PLA row read: 1,487 templates, 3,998 rows</text>
+<text class="s" x="485" y="563.5">PLA row read: 1,489 templates, 4,002 rows</text>
 <path class="wire" d="M485,514 V527"/>
 <rect class="box" x="340" y="587" width="290" height="44" rx="5"/>
 <text class="t" x="485" y="606.5">Fill in registers and immediates</text>
@@ -213,12 +213,12 @@ rest are documented in the [uisa reference](uisa/reference.md).
 <text class="s" x="500" y="1063.5">L1D non-blocking, 3 miss engines</text>
 <path class="wire" d="M504,1014 V1028"/>
 <rect class="box" x="672" y="774" width="204" height="298" rx="5"/>
-<text class="t" x="774" y="890.5">FPU · double precision</text>
-<text class="s" x="774" y="905.5">add, sub, mul, compare: 4 cycles</text>
-<text class="s" x="774" y="920.5">converts: 1 cycle</text>
-<text class="s" x="774" y="935.5">divide, square root on DIV</text>
-<text class="s" x="774" y="950.5">68k extended is computed</text>
-<text class="s" x="774" y="965.5">as double</text>
+<text class="t" x="774" y="890.5">FPU · 80-bit extended</text>
+<text class="s" x="774" y="905.5">add, sub, mul, compare: 5 cycles</text>
+<text class="s" x="774" y="920.5">loads, moves: 1 cycle</text>
+<text class="s" x="774" y="935.5">divide, square root: a unit</text>
+<text class="s" x="774" y="950.5">of their own, 2 bits a cycle,</text>
+<text class="s" x="774" y="965.5">rounded by the pipeline</text>
 <rect class="box" x="900" y="647" width="72" height="425" rx="5"/>
 <text class="t" x="936" y="857">ROB</text>
 <text class="s" x="936" y="872">16 uops</text>
@@ -249,6 +249,8 @@ rest are documented in the [uisa reference](uisa/reference.md).
 in the stages they occupy. Dashed lines are redirects and the shorter path after one.</figcaption>
 </figure>
 
+[Download the diagram (SVG)](img/core-pipeline.svg){ .md-button download="core-pipeline.svg" }
+
 ## Fetch
 
 A 512-entry predictor picks the next fetch pc every cycle. The full prediction
@@ -272,11 +274,11 @@ cycles after a mispredicted branch retires.
 
 One 68k instruction is decoded a cycle, by one of two paths:
 
-- **Fast path.** 62,318 of the 65,536 opwords map to one of 1,487 templates,
-  3,998 rows in all. An instruction of up to four core uops takes this path:
+- **Fast path.** 62,446 of the 65,536 opwords map to one of 1,489 templates,
+  4,002 rows in all. An instruction of up to four core uops takes this path:
   its rows are read and the registers and immediates filled in. It
   leaves the queue only when there is room for all its uops.
-- **Slow path.** Longer flows, MOVEM and millicode take more cycles. Millicode is a
+- **Slow path.** Longer flows, MOVEM, FMOVEM and millicode take more cycles. Millicode is a
   ROM of 8,192 words with its own branch predictors.
 
 ## The back end
@@ -292,7 +294,9 @@ One 68k instruction is decoded a cycle, by one of two paths:
 - **Memory:** a non-blocking 64 KB L1D, a 16-entry data ATC backed by a
   256-entry second level, a hardware walker for 68040 tables, and an inclusive
   512 KB L2.
-- **FPU:** 68k extended precision is computed as double.
+- **FPU:** 80-bit registers, with the 68040's rounding, NaN rules and
+  exception flags. Common FP instructions, FBcc included, are decoded straight
+  to uops; FP uops issue in order.
 
 As on a 68040, the transcendentals and packed decimal trap to the
 operating system's software. Trace, address errors and the other 68040

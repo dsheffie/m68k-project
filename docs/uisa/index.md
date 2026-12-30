@@ -29,7 +29,5 @@ the manual are generated from it.
   desktop the PLA path covers, and the uops per 68k instruction.
 - **[The ucc compiler](ucc.md):** the C-subset compiler for millicode, which
   allocates registers in SSA so "fits without spilling" is a static check.
-- **[SoftFloat in millicode](softfloat.md):** the SoftFloat port in the
-  millicode C subset.
 
 Source: [github.com/dsheffie/uisa](https://github.com/dsheffie/uisa).
