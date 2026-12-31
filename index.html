@@ -1079,7 +1079,7 @@ in the instructions themselves, so that is where the tools go:</p>
 <tr>
 <td>Tools and generators</td>
 <td>For the hardware: cores, caches, interconnect</td>
-<td>For the instructions: part of the millicode, from C (the rest is assembly so far), and the decode tables, from a specification</td>
+<td>For the instructions: all of the millicode, from C, and the decode tables, from a specification</td>
 </tr>
 <tr>
 <td>Checking</td>
@@ -1100,7 +1100,7 @@ instructions reach it two ways:</p>
   translated by PLAs directly into internal uops.</li>
 <li><strong>Millicode path.</strong> Everything else (bitfields, exceptions, MMU and cache
   control, the rarer floating point) jumps to millicode: ordinary uisa code in
-  an on-chip ROM, written in assembly and in a C subset compiled by our own
+  an on-chip ROM, written in a C subset compiled by our own
   compiler, <code>ucc</code>.</li>
 </ul>
 <p>The millicode path is the experiment. The <a href="front-end/">front end</a> is infrastructure for
