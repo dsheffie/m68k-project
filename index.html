@@ -296,6 +296,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#extending-an-idea-from-berkeley" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Extending an idea from Berkeley
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The machine
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#status" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -483,6 +505,33 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="human-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Human + AI vs all-AI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
     
     
       
@@ -511,7 +560,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -533,14 +582,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -705,7 +754,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -727,14 +776,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -892,6 +941,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#extending-an-idea-from-berkeley" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Extending an idea from Berkeley
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The machine
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#status" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -975,7 +1046,53 @@
 
 
 <h1 id="project-m68k">Project m68k<a class="headerlink" href="#project-m68k" title="Permanent link">&para;</a></h1>
-<p>A 68040-compatible out-of-order core, derived from superdupersparc, for running
+<p><strong>Can modern computer science ideas make CISC easier to build?</strong> That is what this whole
+project is about.</p>
+<p>It began with one of those ideas: if the compiler allocates registers in SSA, so that
+<a href="uisa/ucc/#the-idea-allocate-in-ssa-so-fits-without-spilling-is-a-static-check">"fits without spilling" is a static check</a>, can a high-level language be
+used to write the millicode for a machine with a complex ISA?</p>
+<p>Millicode has no stack, so it has nowhere to spill a register. A routine either fits in the
+registers or it can't be used, and the compiler has to be able to tell which. The 68k is the
+complex ISA we are trying it on, and the rest of the project is there to test it on real
+software.</p>
+<h2 id="extending-an-idea-from-berkeley">Extending an idea from Berkeley<a class="headerlink" href="#extending-an-idea-from-berkeley" title="Permanent link">&para;</a></h2>
+<p>Berkeley's <a href="https://people.eecs.berkeley.edu/~krste/papers/agile-ieeemicro2016.pdf">agile approach to building RISC-V processors</a>
+(Lee et al., IEEE Micro, 2016) showed that a small team can build real processors by
+borrowing from modern software: working prototypes from the start, and better tools and
+generators over polishing one design by hand. It did that with a simple ISA, RISC-V.</p>
+<p>This project takes the same idea a step further, to a complex ISA. There, much of the work is
+in the instructions themselves, so that is where the tools go:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Berkeley's agile approach</th>
+<th>What this project adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ISA</td>
+<td>RISC-V, whose base has fewer than 50 user-level instructions</td>
+<td>The 68k, with the software that already exists for it</td>
+</tr>
+<tr>
+<td>Tools and generators</td>
+<td>For the hardware: cores, caches, interconnect</td>
+<td>For the instructions: part of the millicode, from C (the rest is assembly so far), and the decode tables, from a specification</td>
+</tr>
+<tr>
+<td>Checking</td>
+<td>Running real software on FPGA prototypes</td>
+<td>Also a static check that millicode fits in the registers, and proofs of the common instructions</td>
+</tr>
+</tbody>
+</table>
+<p>An instruction that becomes millicode is a program, so it can be <a href="uisa/ucc/">compiled</a>, run
+in a simulator and tested like one. The common instructions are short uop sequences from the
+specification, which can be <a href="formal-spec/pla/">proved correct</a> one at a time.</p>
+<h2 id="the-machine">The machine<a class="headerlink" href="#the-machine" title="Permanent link">&para;</a></h2>
+<p>The result is a 68040-compatible out-of-order core, derived from superdupersparc, for running
 68040 operating systems. The core executes only a micro-op ISA, <strong>uisa</strong>; 68k
 instructions reach it two ways:</p>
 <ul>
@@ -986,6 +1103,8 @@ instructions reach it two ways:</p>
   an on-chip ROM, written in assembly and in a C subset compiled by our own
   compiler, <code>ucc</code>.</li>
 </ul>
+<p>The millicode path is the experiment. The <a href="front-end/">front end</a> is infrastructure for
+testing it, in an area where the author has little to no experience or interest.</p>
 <p>On a NeXTSTEP 2.2 boot to the desktop, about 95% of executed 68k instructions
 take the PLA path (see <a href="uisa/flows/">PLA flow coverage</a>).</p>
 <p>The core runs on an FPGA at 100 MHz as a Quadra 800, <a href="wombat33/">wombat33</a>,
@@ -1189,7 +1308,9 @@ ZU7EV. <a href="core/">The core</a> has the block diagram.</p>
 </tbody>
 </table>
 <h2 id="acknowledgments">Acknowledgments<a class="headerlink" href="#acknowledgments" title="Permanent link">&para;</a></h2>
-<p>The project stands on other people's work: QEMU's Quadra 800, Previous, WinUAE,
+<p>The core's <a href="front-end/">front end</a> is Henry Wong's design, from his thesis on an x86
+soft processor, retargeted to the 68k and a narrower decode.</p>
+<p>The project stands on other people's work too: QEMU's Quadra 800, Previous, WinUAE,
 MAME, Boyer and Yu's MC68020 specification, Berkeley SoftFloat and more. Each
 repository's README names the people.</p>
 <h2 id="source">Source<a class="headerlink" href="#source" title="Permanent link">&para;</a></h2>
