@@ -25,7 +25,7 @@ in the instructions themselves, so that is where the tools go:
 | | Berkeley's agile approach | What this project adds |
 |---|---|---|
 | ISA | RISC-V, whose base has fewer than 50 user-level instructions | The 68k, with the software that already exists for it |
-| Tools and generators | For the hardware: cores, caches, interconnect | For the instructions: part of the millicode, from C (the rest is assembly so far), and the decode tables, from a specification |
+| Tools and generators | For the hardware: cores, caches, interconnect | For the instructions: all of the millicode, from C, and the decode tables, from a specification |
 | Checking | Running real software on FPGA prototypes | Also a static check that millicode fits in the registers, and proofs of the common instructions |
 
 An instruction that becomes millicode is a program, so it can be [compiled](uisa/ucc.md), run
@@ -42,7 +42,7 @@ instructions reach it two ways:
   translated by PLAs directly into internal uops.
 - **Millicode path.** Everything else (bitfields, exceptions, MMU and cache
   control, the rarer floating point) jumps to millicode: ordinary uisa code in
-  an on-chip ROM, written in assembly and in a C subset compiled by our own
+  an on-chip ROM, written in a C subset compiled by our own
   compiler, `ucc`.
 
 The millicode path is the experiment. The [front end](front-end.md) is infrastructure for
