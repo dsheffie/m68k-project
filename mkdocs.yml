@@ -57,6 +57,7 @@ nav:
   - Overview: index.md
   - The core: core.md
   - The front end: front-end.md
+  - Finding better uops: finding-uops.md
   - wombat33: wombat33.md
   - q800sim: q800sim.md
   - Human + AI vs all-AI: human-ai.md

@@ -123,6 +123,7 @@ ZU7EV. [The core](core.md) has the block diagram.
 | [wombat33](wombat33.md) | A Quadra 800 around the core, on an AWS F2 FPGA; runs Mac OS and Linux | [Overview](wombat33.md) |
 | [q800sim](q800sim.md) | A functional Quadra 800 (68040) full-system simulator; the golden reference for uisa and the RTL, and a host for running uisa on real software | [Overview](q800sim.md) |
 | [Formal spec](formal-spec/index.md) | Boyer and Yu's MC68020 specification in Nqthm, lifted to SMT-LIB, and used to prove one instruction at a time that its uops do what the spec says; found two bugs so far | [Overview](formal-spec/index.md) |
+| [Finding better uops](finding-uops.md) | Using the formal spec to work out which micro-ops the core should have: covering, matching and a solver, with measured results | [Overview](finding-uops.md) |
 
 ## Acknowledgments
 
