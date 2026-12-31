@@ -1,0 +1,1823 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, the wombat33 Quadra 800 on an FPGA, and the q800sim reference simulator.">
+      
+      
+      
+        <link rel="canonical" href="https://dsheffie.github.io/m68k-project/finding-uops/">
+      
+      
+        <link rel="prev" href="../front-end/">
+      
+      
+        <link rel="next" href="../wombat33/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Finding better uops - Project m68k</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#finding-better-uops-from-the-formal-model" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Project m68k" class="md-header__button md-logo" aria-label="Project m68k" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Project m68k
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Finding better uops
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="amber"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="amber"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Project m68k" class="md-nav__button md-logo" aria-label="Project m68k" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"/></svg>
+
+    </a>
+    Project m68k
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../front-end/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The front end
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Finding better uops
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Finding better uops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#five-ways-to-look-for-uops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Five ways to look for uops
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uops-as-a-matching-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uops as a matching problem
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Uops as a matching problem">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#an-example-dbne" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An example: DBNE
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it found
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What it found">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-solver-added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the solver added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-minimal-means" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What "minimal" means
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#do-the-68ks-flags-get-in-the-way" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Do the 68k's flags get in the way?
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-we-built" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What we built
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking them
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-search-cant-tell-you" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the search can't tell you
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wombat33/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    wombat33
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../q800sim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    q800sim
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../human-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Human + AI vs all-AI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../formal-spec/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formal spec
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Formal spec
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formal-spec/background/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Background
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formal-spec/lisp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enough Lisp to read it
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formal-spec/pla/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PLA flow proofs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formal-spec/examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Worked examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../uisa/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    uisa
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    uisa
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uisa/rationale/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design rationale
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uisa/reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uisa/flows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PLA flow coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uisa/ucc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The ucc compiler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#five-ways-to-look-for-uops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Five ways to look for uops
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uops-as-a-matching-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uops as a matching problem
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Uops as a matching problem">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#an-example-dbne" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An example: DBNE
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it found
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What it found">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-solver-added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the solver added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-minimal-means" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What "minimal" means
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#do-the-68ks-flags-get-in-the-way" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Do the 68k's flags get in the way?
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-we-built" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What we built
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking them
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-search-cant-tell-you" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the search can't tell you
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="finding-better-uops-from-the-formal-model">Finding better uops from the formal model<a class="headerlink" href="#finding-better-uops-from-the-formal-model" title="Permanent link">&para;</a></h1>
+<p>A CISC core breaks each instruction into simpler internal operations (uops), and
+somebody has to decide what those uops are. Usually that's experience, plus a long look
+at traces. We have a machine-readable specification of the 68020, so we asked a
+different question:</p>
+<blockquote>
+<p>for the data path we already have, which uops should exist?</p>
+</blockquote>
+<p>This page is about how the search works, what it found, and what it can't tell you.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The new uops described here run in the simulated core. They aren't in the published
+source or on the FPGA yet.</p>
+</div>
+<h2 id="the-rules">The rules<a class="headerlink" href="#the-rules" title="Permanent link">&para;</a></h2>
+<p>The core has to stay the core. New uops may add a little logic, but not register file
+read ports, which are expensive in an FPGA. So one uop may read two integer
+registers and the flags, use one immediate, and either do one ALU operation or make
+one memory access. A memory uop can also update an address register, because the core
+already has a write port for that.</p>
+<h2 id="five-ways-to-look-for-uops">Five ways to look for uops<a class="headerlink" href="#five-ways-to-look-for-uops" title="Permanent link">&para;</a></h2>
+<p><strong>0. Ask a language model.</strong> This is where the core started: Claude wrote the table that
+maps each 68k instruction to uops, and a prover checked it against the specification.
+The result is correct, but nothing says it's short. The other methods start from that
+table and look for something better.</p>
+<p><strong>1. Cover the specification with the uops we have.</strong> The <a href="../formal-spec/">formal spec</a>
+turns each instruction into an expression for every register, flag and byte of memory
+it changes. Choosing the fewest uops that compute those expressions is the <em>covering</em>
+problem compilers solve when they pick instructions (Aho and Johnson, 1976). It found
+flows in our tables that were longer than they had to be: <code>DBcc</code> went from six uops to
+four without any new hardware.</p>
+<figure class="fu-fig" markdown="0">
+<style>
+.md-typeset .fu-fig { margin: 1.5em 0; width: 100%; display: block; overflow-x: auto; }
+.fu-fig svg { width: 100%; min-width: 720px; height: auto; display: block;
+  font-family: var(--md-text-font-family, sans-serif); }
+.fu-fig text { fill: var(--md-default-fg-color); font-size: 12px; text-anchor: middle; }
+.fu-fig .t { font-weight: 700; font-size: 13px; }
+.fu-fig .s { fill: var(--md-default-fg-color--light); font-size: 11.5px; }
+.fu-fig .l { text-anchor: start; }
+.fu-fig .box { fill: var(--md-code-bg-color); stroke: var(--md-default-fg-color--light); stroke-width: 1.2; }
+.fu-fig .hole { stroke: var(--md-primary-fg-color); stroke-width: 2; stroke-dasharray: 5 4; }
+.fu-fig .hot { stroke: var(--md-primary-fg-color); stroke-width: 2; }
+.fu-fig .tile { fill: none; stroke: var(--md-primary-fg-color); stroke-width: 2; }
+.fu-fig .no { fill: none; stroke: var(--md-default-fg-color--light); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.fu-fig .wire { fill: none; stroke: var(--md-default-fg-color--light); stroke-width: 1.4; marker-end: url(#fu-arr); }
+.fu-fig .bus { fill: none; stroke: var(--md-default-fg-color--light); stroke-width: 1.4; }
+.fu-fig .head { fill: var(--md-default-fg-color--light); }
+.md-typeset .fu-fig figcaption { max-width: none; font-style: normal; font-size: .7rem;
+  color: var(--md-default-fg-color--light); text-align: left; margin-top: .6em; }
+</style>
+<svg viewBox="0 0 1000 360" role="img" aria-labelledby="fu1-t fu1-d" xmlns="http://www.w3.org/2000/svg">
+<title id="fu1-t">Covering ADD.L (A1)+,D0 with uops</title>
+<desc id="fu1-d">The expressions for the new D0, flags and A1, with two uops drawn around the parts they compute.</desc>
+<defs><marker id="fu-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="t" x="500" y="20">ADD.L (A1)+,D0</text>
+<rect class="tile" x="170" y="40" width="330" height="104" rx="10"/>
+<text class="l" x="182" y="58">uop 2: add, and set the flags</text>
+<rect class="tile" x="370" y="166" width="450" height="104" rx="10"/>
+<text class="l" x="652" y="184">uop 1: load, and update A1</text>
+<rect class="box" x="190" y="72" width="110" height="46" rx="5"/>
+<text class="t" x="245" y="99.5">new flags</text>
+<rect class="box" x="360" y="72" width="110" height="46" rx="5"/>
+<text class="t" x="415" y="92">+</text>
+<text class="s" x="415" y="107">new D0</text>
+<rect class="box" x="230" y="206" width="90" height="46" rx="5"/>
+<text class="t" x="275" y="226">D0</text>
+<text class="s" x="275" y="241">old value</text>
+<rect class="box" x="395" y="206" width="120" height="46" rx="5"/>
+<text class="t" x="455" y="226">memory</text>
+<text class="s" x="455" y="241">4 bytes at A1</text>
+<rect class="box" x="675" y="206" width="120" height="46" rx="5"/>
+<text class="t" x="735" y="226">+</text>
+<text class="s" x="735" y="241">new A1</text>
+<rect class="box" x="395" y="306" width="120" height="40" rx="5"/>
+<text class="t" x="455" y="323">A1</text>
+<text class="s" x="455" y="338">old value</text>
+<rect class="box" x="675" y="306" width="120" height="40" rx="5"/>
+<text class="t" x="735" y="330.5">4</text>
+<path class="wire" d="M360,95 H302"/>
+<path class="wire" d="M275,206 V160 H395 V120"/>
+<path class="wire" d="M455,206 V120"/>
+<path class="wire" d="M455,306 V254"/>
+<path class="wire" d="M515,326 H600 V240 H673"/>
+<path class="wire" d="M735,306 V254"/>
+</svg>
+<figcaption>Method 1. The specification gives an expression for each result: the new <code>D0</code>, the flags and the new <code>A1</code>. Each outline is one uop. Every operation has to sit inside an outline, with as few outlines as possible.</figcaption>
+</figure>
+
+<p><strong>2. Glue uops together.</strong> Take the uop sequences that run most often, and list neighbouring
+pairs and triples that would fit in one uop. This is how custom instructions are found for
+configurable processors (Atasu, Pozzi and Ienne, 2003). It works, but it only sees
+combinations of uops we already thought of.</p>
+<figure class="fu-fig" markdown="0">
+<svg viewBox="0 0 1000 212" role="img" aria-labelledby="fu2-t fu2-d" xmlns="http://www.w3.org/2000/svg">
+<title id="fu2-t">Gluing neighbouring uops together</title>
+<desc id="fu2-d">Four uops in the order they run. The first pair fits in one uop; the second would need an adder after the cache.</desc>
+<rect class="box" x="50" y="66" width="205" height="46" rx="5"/>
+<text class="t" x="152.5" y="93.5">load D0, (A0)</text>
+<rect class="box" x="275" y="66" width="205" height="46" rx="5"/>
+<text class="t" x="377.5" y="93.5">set flags from D0</text>
+<rect class="box" x="520" y="66" width="205" height="46" rx="5"/>
+<text class="t" x="622.5" y="93.5">load temp, (A1)</text>
+<rect class="box" x="745" y="66" width="205" height="46" rx="5"/>
+<text class="t" x="847.5" y="86">add D1, temp</text>
+<text class="s" x="847.5" y="101">sets the flags</text>
+<path class="wire" d="M255,89 H273"/>
+<path class="wire" d="M725,89 H743"/>
+<text class="t" x="265" y="28">MOVE.L (A0),D0</text>
+<text class="t" x="735" y="28">ADD.L (A1),D1</text>
+<path class="bus" d="M50,54 V42 H480 V54"/>
+<path class="bus" d="M520,54 V42 H950 V54"/>
+<rect class="tile" x="40" y="57" width="450" height="64" rx="10"/>
+<rect class="no" x="510" y="57" width="450" height="64" rx="10"/>
+<path class="wire" d="M265,121 V146"/>
+<path class="wire" d="M735,121 V146"/>
+<rect class="box hot" x="100" y="148" width="330" height="50" rx="5"/>
+<text class="t" x="265" y="170">One uop: load and set flags</text>
+<text class="s" x="265" y="185">one address register, one access: fits</text>
+<rect class="box" x="570" y="148" width="330" height="50" rx="5"/>
+<text class="t" x="735" y="170">Needs an adder after the cache</text>
+<text class="s" x="735" y="185">fits the ports, but might slow every load</text>
+</svg>
+<figcaption>Method 2. Slide over the uops in the order they run, and ask of each pair whether one uop could do both jobs.</figcaption>
+</figure>
+
+<p><strong>3. Match the data path against the specification.</strong> This one starts from the
+instruction and ignores our uops completely.</p>
+<p><strong>4. Let a solver do the matching.</strong> Method 3 tries a list of settings we wrote down. A solver
+can search all of them, and prove the one it finds.</p>
+<p>The author suggested covering the specification with uops, then looking for new uops by
+matching the data path against it. Claude suggested treating that match as program sketching
+and giving it to a solver, and wrote the tools.</p>
+<h2 id="uops-as-a-matching-problem">Uops as a matching problem<a class="headerlink" href="#uops-as-a-matching-problem" title="Permanent link">&para;</a></h2>
+<p>Write down what the hardware can do in one uop as a circuit with free controls:</p>
+<ul>
+<li>which registers feed it, and whether each is extended or shifted</li>
+<li>which operation it does, on registers, an immediate or the word just loaded</li>
+<li>whether the result replaces the register or merges into its low byte or word</li>
+<li>how the flags are set</li>
+<li>what a branch tests while all that happens</li>
+</ul>
+<figure class="fu-fig" markdown="0">
+<svg viewBox="0 0 1000 388" role="img" aria-labelledby="fu3-t fu3-d" xmlns="http://www.w3.org/2000/svg">
+<title id="fu3-t">The data path as a template with holes</title>
+<desc id="fu3-d">Registers, a loaded word, an immediate and the old flags pass through boxes whose settings are unknown, giving a register, flags and next PC that must equal the specification.</desc>
+<text class="s" x="100" y="22">Inputs</text>
+<text class="s" x="500" y="22">One uop, with its controls left open</text>
+<text class="s" x="900" y="22">Must equal the specification</text>
+<rect class="box" x="20" y="40" width="160" height="44" rx="5"/>
+<text class="t" x="100" y="59">Registers</text>
+<text class="s" x="100" y="74">at most two</text>
+<rect class="box" x="20" y="104" width="160" height="44" rx="5"/>
+<text class="t" x="100" y="123">Loaded word</text>
+<text class="s" x="100" y="138">if it loads</text>
+<rect class="box" x="20" y="168" width="160" height="44" rx="5"/>
+<text class="t" x="100" y="194.5">Immediate</text>
+<rect class="box" x="20" y="300" width="160" height="44" rx="5"/>
+<text class="t" x="100" y="326.5">Old flags</text>
+<rect class="box hole" x="240" y="60" width="150" height="54" rx="5"/>
+<text class="t" x="315" y="84">Pick input A?</text>
+<text class="s" x="315" y="99">extend it?</text>
+<rect class="box hole" x="240" y="140" width="150" height="54" rx="5"/>
+<text class="t" x="315" y="164">Pick input B?</text>
+<text class="s" x="315" y="179">extend or shift it?</text>
+<path class="bus" d="M180,62 H200 V190"/>
+<path class="bus" d="M180,126 H200"/>
+<path class="bus" d="M180,190 H200"/>
+<path class="wire" d="M200,87 H238"/>
+<path class="wire" d="M200,167 H238"/>
+<rect class="box hole" x="450" y="92" width="140" height="70" rx="5"/>
+<text class="t" x="520" y="116.5">Which operation?</text>
+<text class="s" x="520" y="131.5">add, sub, and, or,</text>
+<text class="s" x="520" y="146.5">xor, shift, multiply</text>
+<path class="wire" d="M390,87 H420 V112 H448"/>
+<path class="wire" d="M390,167 H420 V142 H448"/>
+<rect class="box hole" x="650" y="60" width="150" height="54" rx="5"/>
+<text class="t" x="725" y="84">Merge?</text>
+<text class="s" x="725" y="99">byte, word or all</text>
+<rect class="box hole" x="650" y="166" width="150" height="54" rx="5"/>
+<text class="t" x="725" y="190">Which flag rule?</text>
+<text class="s" x="725" y="205">keep, set, carry, ...</text>
+<path class="wire" d="M590,116 H620 V87 H648"/>
+<path class="wire" d="M620,116 V193 H648"/>
+<rect class="box hole" x="650" y="295" width="150" height="54" rx="5"/>
+<text class="t" x="725" y="319">Which branch test?</text>
+<text class="s" x="725" y="334">a condition, a count</text>
+<path class="wire" d="M180,322 H648"/>
+<path class="wire" d="M500,322 V240 H725 V222"/>
+<rect class="box" x="860" y="65" width="120" height="44" rx="5"/>
+<text class="t" x="920" y="91.5">Register</text>
+<rect class="box" x="860" y="171" width="120" height="44" rx="5"/>
+<text class="t" x="920" y="197.5">Flags</text>
+<rect class="box" x="860" y="300" width="120" height="44" rx="5"/>
+<text class="t" x="920" y="326.5">Next PC</text>
+<path class="wire" d="M800,87 H858"/>
+<path class="wire" d="M800,193 H858"/>
+<path class="wire" d="M800,322 H858"/>
+<path class="wire" d="M200,190 V280 H725 V293"/>
+<text class="s" x="500" y="374">Dashed boxes are holes: the search fills them in</text>
+</svg>
+<figcaption>Methods 3 and 4. One uop's hardware, with every control left open. The question is whether any way of filling the holes gives all of an instruction's results. (Address and store-data selection work the same way and aren't drawn.)</figcaption>
+</figure>
+
+<p>Then ask whether <em>any</em> setting of those controls gives every result in the
+specification. The least an instruction can need is one uop, or one per memory access. If a setting
+exists at that number of uops, that setting is the new uop.</p>
+<p>This is program sketching (Solar-Lezama and others, 2006), with the data path as the sketch
+and its control bits as the holes. The solver picks settings that work on a few test inputs, then
+tries to prove them for every input. If the proof fails, the input that broke it joins the
+tests and the loop goes round again.</p>
+<figure class="fu-fig" markdown="0">
+<svg viewBox="0 0 1000 300" role="img" aria-labelledby="fu5-t fu5-d" xmlns="http://www.w3.org/2000/svg">
+<title id="fu5-t">The solver loop</title>
+<desc id="fu5-d">Find a setting that works on test inputs, try to prove it, and add any counterexample to the tests until a proof holds or no setting is left.</desc>
+<rect class="box" x="40" y="40" width="200" height="50" rx="5"/>
+<text class="t" x="140" y="62">Formal specification</text>
+<text class="s" x="140" y="77">what the instruction does</text>
+<rect class="box" x="40" y="130" width="200" height="50" rx="5"/>
+<text class="t" x="140" y="152">Template with holes</text>
+<text class="s" x="140" y="167">what one uop can do</text>
+<rect class="box hot" x="340" y="75" width="240" height="70" rx="5"/>
+<text class="t" x="460" y="99.5">Find a setting</text>
+<text class="s" x="460" y="114.5">that gives the right results</text>
+<text class="s" x="460" y="129.5">on the test inputs</text>
+<rect class="box hot" x="700" y="75" width="240" height="70" rx="5"/>
+<text class="t" x="820" y="107">Try to prove it</text>
+<text class="s" x="820" y="122">for every input</text>
+<path class="wire" d="M240,65 H290 V98 H338"/>
+<path class="wire" d="M240,155 H290 V122 H338"/>
+<path class="wire" d="M580,110 H698"/>
+<text class="s" x="640" y="101">a setting</text>
+<rect class="box" x="700" y="235" width="240" height="50" rx="5"/>
+<text class="t" x="820" y="257">Proved</text>
+<text class="s" x="820" y="272">this setting is the uop</text>
+<path class="wire" d="M880,145 V233"/>
+<text class="s l" x="892" y="195">proof holds</text>
+<rect class="box" x="340" y="235" width="240" height="50" rx="5"/>
+<text class="t" x="460" y="257">Test inputs</text>
+<text class="s" x="460" y="272">start with a few</text>
+<path class="wire" d="M760,145 V205 H540 V233"/>
+<text class="s" x="650" y="197">the input that broke it</text>
+<path class="wire" d="M460,235 V147"/>
+<rect class="box" x="40" y="235" width="200" height="50" rx="5"/>
+<text class="t" x="140" y="257">No setting exists</text>
+<text class="s" x="140" y="272">in this template</text>
+<path class="bus" d="M380,145 V212 H365"/>
+<path class="wire" d="M271,212 H140 V233"/>
+<text class="s" x="318" y="216">nothing works</text>
+</svg>
+<figcaption>Method 4, for one instruction. Each failed proof adds one test input, so the next guess has to be better.</figcaption>
+</figure>
+
+<h3 id="an-example-dbne">An example: <code>DBNE</code><a class="headerlink" href="#an-example-dbne" title="Permanent link">&para;</a></h3>
+<p><code>DBNE D1,loop</code> ends the usual 68k search loop. In the specification, its results are:</p>
+<table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>low word of <code>D1</code></td>
+<td>unchanged if NE holds, otherwise <code>D1.W - 1</code></td>
+</tr>
+<tr>
+<td>high word of <code>D1</code></td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>flags</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>next PC</td>
+<td><code>loop</code> if NE is false and the old <code>D1.W</code> was not 0, otherwise the next instruction</td>
+</tr>
+</tbody>
+</table>
+<p>Our flow took four uops: turn the condition into a mask, AND the old count with it for the
+test, add it to the count, and branch. The matcher does it in one: branch if NE is false
+and <code>D1.W</code> isn't zero, and write back <code>D1.W - 1</code> unless NE holds.</p>
+<figure class="fu-fig" markdown="0">
+<svg viewBox="0 0 1000 276" role="img" aria-labelledby="fu4-t fu4-d" xmlns="http://www.w3.org/2000/svg">
+<title id="fu4-t">DBNE as one uop</title>
+<desc id="fu4-d">D1 feeds an adder and a zero test at once. The NE condition decides whether to keep the count, and with the zero test decides the branch.</desc>
+<rect class="box" x="20" y="62" width="150" height="50" rx="5"/>
+<text class="t" x="95" y="84">D1</text>
+<text class="s" x="95" y="99">old value</text>
+<rect class="box" x="20" y="212" width="150" height="50" rx="5"/>
+<text class="t" x="95" y="241.5">Old flags</text>
+<rect class="box hot" x="260" y="38" width="150" height="50" rx="5"/>
+<text class="t" x="335" y="60">Subtract 1</text>
+<text class="s" x="335" y="75">low word</text>
+<rect class="box hot" x="260" y="122" width="150" height="50" rx="5"/>
+<text class="t" x="335" y="151.5">Low word not 0?</text>
+<rect class="box hot" x="260" y="212" width="150" height="50" rx="5"/>
+<text class="t" x="335" y="241.5">NE false?</text>
+<path class="bus" d="M170,87 H215"/>
+<path class="bus" d="M215,63 V147"/>
+<path class="wire" d="M215,63 H258"/>
+<path class="wire" d="M215,147 H258"/>
+<path class="wire" d="M170,237 H258"/>
+<rect class="box hot" x="560" y="38" width="190" height="50" rx="5"/>
+<text class="t" x="655" y="60">Keep or decrement?</text>
+<text class="s" x="655" y="75">decrement if NE is false</text>
+<rect class="box hot" x="560" y="167" width="190" height="50" rx="5"/>
+<text class="t" x="655" y="189">Both true?</text>
+<text class="s" x="655" y="204">then take the branch</text>
+<path class="wire" d="M410,63 H558"/>
+<path class="wire" d="M215,63 V18 H655 V36"/>
+<path class="wire" d="M410,147 H480 V182 H558"/>
+<path class="wire" d="M410,237 H480 V202 H558"/>
+<path class="wire" d="M520,202 V110 H655 V90"/>
+<rect class="box" x="840" y="38" width="140" height="50" rx="5"/>
+<text class="t" x="910" y="67.5">New D1</text>
+<rect class="box" x="840" y="167" width="140" height="50" rx="5"/>
+<text class="t" x="910" y="189">Next PC</text>
+<text class="s" x="910" y="204">loop, or fall through</text>
+<path class="wire" d="M750,63 H838"/>
+<path class="wire" d="M750,192 H838"/>
+</svg>
+<figcaption>The holes filled in for <code>DBNE</code>: one register read, the flags, one register write and one branch, all in one uop.</figcaption>
+</figure>
+
+<p>Everything it reads is one register and the flags, and it writes one register. The adder makes
+the new count while the branch logic tests the old one. We hadn't seen it, because
+we were thinking about a branch and a subtraction and not about <code>DBNE</code>.</p>
+<h2 id="what-it-found">What it found<a class="headerlink" href="#what-it-found" title="Permanent link">&para;</a></h2>
+<p>The matcher ran on the 246 instruction forms that dominate three workloads: booting Mac OS,
+SimCity 2000, and CoreMark. Trying our list of settings (method 3) found a minimum-length
+match for 212 of them. The table shows how much of all uops each family could remove.</p>
+<table>
+<thead>
+<tr>
+<th>Family</th>
+<th style="text-align: right;">Mac OS boot</th>
+<th style="text-align: right;">SimCity</th>
+<th style="text-align: right;">CoreMark</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Count and branch (<code>DBcc</code>)</td>
+<td style="text-align: right;">13.9%</td>
+<td style="text-align: right;">6.0%</td>
+<td style="text-align: right;">0%</td>
+<td>built</td>
+</tr>
+<tr>
+<td>Load, then logic or a bit test</td>
+<td style="text-align: right;">10.7%</td>
+<td style="text-align: right;">1.6%</td>
+<td style="text-align: right;">0%</td>
+<td>needs logic after the cache</td>
+</tr>
+<tr>
+<td>Store that also sets the flags</td>
+<td style="text-align: right;">0.9%</td>
+<td style="text-align: right;">4.7%</td>
+<td style="text-align: right;">5.2%</td>
+<td>built</td>
+</tr>
+<tr>
+<td>Load, then add, subtract or compare</td>
+<td style="text-align: right;">1.1%</td>
+<td style="text-align: right;">4.1%</td>
+<td style="text-align: right;">1.6%</td>
+<td>needs an adder after the cache</td>
+</tr>
+<tr>
+<td>Return straight from the loaded word</td>
+<td style="text-align: right;">0.7%</td>
+<td style="text-align: right;">3.7%</td>
+<td style="text-align: right;">0.5%</td>
+<td>not built</td>
+</tr>
+<tr>
+<td>Call: push a constant</td>
+<td style="text-align: right;">1.3%</td>
+<td style="text-align: right;">2.0%</td>
+<td style="text-align: right;">0.5%</td>
+<td>built</td>
+</tr>
+<tr>
+<td>Extended and scaled index in the address adder</td>
+<td style="text-align: right;">0.1%</td>
+<td style="text-align: right;">1.5%</td>
+<td style="text-align: right;">1.3%</td>
+<td>built for loads</td>
+</tr>
+<tr>
+<td>Pop straight into an address register</td>
+<td style="text-align: right;">0%</td>
+<td style="text-align: right;">1.9%</td>
+<td style="text-align: right;">0.4%</td>
+<td>built, no new hardware</td>
+</tr>
+</tbody>
+</table>
+<p>Loads that set the flags came out of the second method and were already in when these
+numbers were taken. Building everything in the full list would take the average from 1.60 uops
+per 68k instruction to 1.15 on SimCity.</p>
+<h3 id="what-the-solver-added">What the solver added<a class="headerlink" href="#what-the-solver-added" title="Permanent link">&para;</a></h3>
+<p>The solver ran on the same 246 forms, with one proof per form, for one encoding of it:</p>
+<table>
+<thead>
+<tr>
+<th>Answer</th>
+<th style="text-align: right;">Forms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Proved at the minimum number of uops</td>
+<td style="text-align: right;">237</td>
+</tr>
+<tr>
+<td>No setting of the template works</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>Doesn't fit the template's shape</td>
+<td style="text-align: right;">3</td>
+</tr>
+</tbody>
+</table>
+<p>Its template lets an address include a scaled index, which the core couldn't do when we
+ran it. At least four of the six "no" answers are gaps in our template and not real limits, because
+method 3 had matched them. A "no" is only as good as the template.</p>
+<p>It also found something we had missed. <code>UNLK A6</code> loads <code>A6</code> from the stack and sets <code>A7</code> to
+the old <code>A6</code> plus 4. That fits in one uop, if a load's address update may write a
+<em>different</em> register from the one it used as the address. The execution hardware could already
+do that. Only register renaming had to change.</p>
+<h3 id="what-minimal-means">What "minimal" means<a class="headerlink" href="#what-minimal-means" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>For one instruction,</strong> a proved setting at the lower bound is minimal: one uop, or one per
+  memory access. If no setting exists, the instruction needs more uops <em>on this template</em>.</li>
+<li><strong>For the whole set of uops,</strong> choosing which few to build is also a covering problem, and could be solved
+  exactly for a given workload and hardware budget. We haven't done that. We ranked the
+  families by hand.</li>
+<li><strong>For cycles,</strong> no. That depends on the program, the caches and the scheduler, so we
+  measure it.</li>
+</ul>
+<h3 id="do-the-68ks-flags-get-in-the-way">Do the 68k's flags get in the way?<a class="headerlink" href="#do-the-68ks-flags-get-in-the-way" title="Permanent link">&para;</a></h3>
+<p>Less than expected. If the matcher may ignore the flags, SimCity only improves from 1.15 to
+1.11. They do cost uops in a straightforward design, because nearly every 68k move sets
+them and a load or store then needs a second uop just for that. Letting loads and stores
+set the flags themselves removes most of it. Byte and word writes are harder: they keep the rest of
+the register, so they have to read it, and that uses up a register read.</p>
+<h2 id="what-we-built">What we built<a class="headerlink" href="#what-we-built" title="Permanent link">&para;</a></h2>
+<p>Each step was built on the last and run in the simulated core. The starting point already
+has the shorter flows that method 1 found.</p>
+<table>
+<thead>
+<tr>
+<th>Cycles, against the core without them</th>
+<th style="text-align: right;">CoreMark</th>
+<th style="text-align: right;">Dhrystone</th>
+<th style="text-align: right;">SimCity, two windows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Loads that set the flags</td>
+<td style="text-align: right;">-2.8%</td>
+<td style="text-align: right;">-4.3%</td>
+<td style="text-align: right;">-1.7%, -0.6%</td>
+</tr>
+<tr>
+<td>+ stores that set the flags, pops into <code>An</code></td>
+<td style="text-align: right;">-3.7%</td>
+<td style="text-align: right;">-4.3%</td>
+<td style="text-align: right;">-2.6%, -1.1%</td>
+</tr>
+<tr>
+<td>+ one-uop <code>DBcc</code>, one-uop push for calls</td>
+<td style="text-align: right;">-3.6%</td>
+<td style="text-align: right;">-4.6%</td>
+<td style="text-align: right;">-3.0%, -2.6%</td>
+</tr>
+<tr>
+<td>+ one-uop <code>UNLK</code></td>
+<td style="text-align: right;">-3.6%</td>
+<td style="text-align: right;">-4.6%</td>
+<td style="text-align: right;">-3.2%, -2.6%</td>
+</tr>
+<tr>
+<td>+ indexed loads</td>
+<td style="text-align: right;">-3.6%</td>
+<td style="text-align: right;">-4.6%</td>
+<td style="text-align: right;">-3.3%, -2.7%</td>
+</tr>
+</tbody>
+</table>
+<p>Uops per instruction fell from 1.27 to 1.12 on CoreMark, 1.51 to 1.17 on Dhrystone, and 2.05 to 1.81
+and 2.15 to 1.81 in the SimCity windows. (These counts include microcode, so they are higher than
+the ones above.)</p>
+<p>Three things we learned from building them:</p>
+<ul>
+<li><strong>Fewer uops doesn't mean fewer cycles.</strong> Flag-setting stores took Dhrystone from 1.35 uops per
+  instruction to 1.20 and saved nothing.</li>
+<li><strong>Indexed loads weren't worth it.</strong> They save about 0.1%. CoreMark's common indexed
+  load is <code>MOVE.W (d8,An,Xn),Dn</code>, which keeps the top half of <code>Dn</code> and so needs a third
+  register read.</li>
+<li><strong>Test the uop you think you built.</strong> Our first measurement of the one-uop push showed exactly zero
+  change on Dhrystone, which makes thousands of calls. The fast decode path was still
+  splitting it in two.</li>
+</ul>
+<h2 id="checking-them">Checking them<a class="headerlink" href="#checking-them" title="Permanent link">&para;</a></h2>
+<p>Method 3 compares results on 96 test inputs, so a match is a suggestion and not a proof.
+The new uops are <a href="../formal-spec/pla/">checked against the same specification</a>
+for every register, flag and memory value:</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th style="text-align: right;">Cases proved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flag-setting loads</td>
+<td style="text-align: right;">522 of 522</td>
+</tr>
+<tr>
+<td>Flag-setting stores and pops</td>
+<td style="text-align: right;">278 of 278</td>
+</tr>
+<tr>
+<td><code>DBcc</code>, all 16 conditions</td>
+<td style="text-align: right;">64 of 64</td>
+</tr>
+<tr>
+<td>Calls</td>
+<td style="text-align: right;">37 of 37</td>
+</tr>
+<tr>
+<td><code>UNLK</code>, and jumps through <code>A7</code></td>
+<td style="text-align: right;">24 of 24</td>
+</tr>
+<tr>
+<td>Indexed loads</td>
+<td style="text-align: right;">99 of 99</td>
+</tr>
+</tbody>
+</table>
+<p>These are samples of each kind of flow, with fixed extension words, and not every
+encoding. The proofs cover the uops, not the hardware that runs them. For that, the
+core runs its test suites beside a software model that checks every instruction.
+We needed both. The first version of the <code>UNLK</code> change also altered
+<code>JSR (d8,A7,Xn)</code>. Every <code>UNLK</code> proof passed, and a test of that <code>JSR</code> failed.</p>
+<h2 id="what-the-search-cant-tell-you">What the search can't tell you<a class="headerlink" href="#what-the-search-cant-tell-you" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Time.</strong> It knows what fits the ports, not how long the wires are. Doing arithmetic on
+  a word as it leaves the cache fits, but might slow every load.</li>
+<li><strong>Cycles.</strong> Fewer uops only helps when uops are the bottleneck.</li>
+<li><strong>What you left out.</strong> It can only find uops the template can express.</li>
+</ul>
+<h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A. V. Aho and S. C. Johnson, "Optimal Code Generation for Expression Trees", <em>Journal of
+  the ACM</em>, 1976.</li>
+<li>H. Massalin, "Superoptimizer: A Look at the Smallest Program", <em>ASPLOS</em>, 1987.</li>
+<li>K. Atasu, L. Pozzi and P. Ienne, "Automatic Application-Specific Instruction-Set Extensions
+  under Microarchitectural Constraints", <em>DAC</em>, 2003.</li>
+<li>A. Solar-Lezama, L. Tancau, R. Bodik, S. Seshia and V. Saraswat, "Combinatorial Sketching for
+  Finite Programs", <em>ASPLOS</em>, 2006.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.indexes", "navigation.tracking", "toc.follow", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
