@@ -950,7 +950,7 @@
 </tr>
 </tbody>
 </table>
-<p>PLA and sequencer flows average <strong>1.53 uops per 68k instruction</strong> (MOVEM counted as 5 registers).</p>
+<p>PLA and sequencer flows average <strong>1.42 uops per 68k instruction</strong> (MOVEM counted as 5 registers).</p>
 <table>
 <thead>
 <tr>
@@ -961,27 +961,27 @@
 <tbody>
 <tr>
 <td>1</td>
-<td>69.71</td>
+<td>76.82</td>
 </tr>
 <tr>
 <td>2</td>
-<td>16.41</td>
+<td>11.87</td>
 </tr>
 <tr>
 <td>3</td>
-<td>9.56</td>
+<td>8.79</td>
 </tr>
 <tr>
 <td>4</td>
-<td>1.91</td>
+<td>0.17</td>
 </tr>
 <tr>
 <td>5</td>
-<td>0.08</td>
+<td>0.07</td>
 </tr>
 <tr>
 <td>6+</td>
-<td>2.33</td>
+<td>2.27</td>
 </tr>
 </tbody>
 </table>
@@ -1015,8 +1015,8 @@
 <td><code>MOVE.B (An),Dn</code></td>
 <td>3.85</td>
 <td>pla</td>
-<td>2</td>
-<td><code>ld.8u.gd x28, 0(a0)</code><br><code>mov.8 d1, x28</code></td>
+<td>1</td>
+<td><code>ld.8.f.gd d1, 0(a0)</code></td>
 </tr>
 <tr>
 <td><code>OR.L Dn,Dn</code></td>
@@ -1134,8 +1134,8 @@
 <td><code>MOVE.B (d8,An,Xn),Dn</code></td>
 <td>1.45</td>
 <td>pla</td>
-<td>4</td>
-<td><code>sext16 x30, {xn@2}</code><br><code>sh2add x30, a0, x30</code><br><code>ld.8u.gd x28, {d8@2}(x30)</code><br><code>mov.8 d1, x28</code></td>
+<td>3</td>
+<td><code>sext16 x30, {xn@2}</code><br><code>sh2add x30, a0, x30</code><br><code>ld.8.f.gd d1, {d8@2}(x30)</code></td>
 </tr>
 <tr>
 <td><code>LINK.W An,#imm</code></td>
@@ -1148,8 +1148,8 @@
 <td><code>UNLK An</code></td>
 <td>1.41</td>
 <td>pla</td>
-<td>3</td>
-<td><code>add a7, a6, x0</code><br><code>addi a7, a7, 4</code><br><code>ld.32.gd a6, -4(a7)</code></td>
+<td>2</td>
+<td><code>addi a7, a6, 4</code><br><code>ld.32.gd a6, -4(a7)</code></td>
 </tr>
 <tr>
 <td><code>BHI.S</code></td>
@@ -1198,7 +1198,7 @@
 <td>1.15</td>
 <td>pla</td>
 <td>2</td>
-<td><code>mov.32 x0, x0</code><br><code>st.32.post.gd x0, 4(a0)</code></td>
+<td><code>st.32.f.gd x0, 0(a0)</code><br><code>addi a0, a0, 4</code></td>
 </tr>
 <tr>
 <td><code>MOVEM.L list,-(An)</code></td>
@@ -1239,15 +1239,15 @@
 <td><code>MOVE.L Dn,(d16,An)</code></td>
 <td>0.86</td>
 <td>pla</td>
-<td>2</td>
-<td><code>mov.32 x0, d3</code><br><code>st.32.gd d3, {d16@2}(a1)</code></td>
+<td>1</td>
+<td><code>st.32.f.gd d3, {d16@2}(a1)</code></td>
 </tr>
 <tr>
 <td><code>MOVE.L Dn,-(An)</code></td>
 <td>0.74</td>
 <td>pla</td>
 <td>2</td>
-<td><code>mov.32 x0, d2</code><br><code>st.32.pre.gd d2, -4(a7)</code></td>
+<td><code>addi a7, a7, -4</code><br><code>st.32.f.gd d2, 0(a7)</code></td>
 </tr>
 <tr>
 <td><code>MOVE.L (An)+,(An)+</code></td>
@@ -1310,12 +1310,12 @@
 <td>0.48</td>
 <td>pla</td>
 <td>2</td>
-<td><code>mov.32 x0, a2</code><br><code>st.32.pre.gd a2, -4(a7)</code></td>
+<td><code>addi a7, a7, -4</code><br><code>st.32.f.gd a2, 0(a7)</code></td>
 </tr>
 </tbody>
 </table>
 <hr />
-<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/6100ef8">dsheffie/uisa</a> 6100ef8 (main).</em></p>
+<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/61207e0">dsheffie/uisa</a> 61207e0 (main).</em></p>
 
 
 

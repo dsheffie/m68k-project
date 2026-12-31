@@ -1118,6 +1118,12 @@ in the instructions themselves, so that is where the tools go:</p>
 <p>An instruction that becomes millicode is a program, so it can be <a href="uisa/ucc/">compiled</a>, run
 in a simulator and tested like one. The common instructions are short uop sequences from the
 specification, which can be <a href="formal-spec/pla/">proved correct</a> one at a time.</p>
+<p>What makes this possible is the mapping from 68k instructions to uops. It's written down as
+data, both sides have a precise meaning, and each entry can be proved,
+<a href="finding-uops/">searched for</a> or compiled on its own. The design space is huge, and it can be
+explored at least as freely as a RISC design's, because no operating system, compiler or program
+ever sees the uops. They can change from one build to the next, and existing 68k programs get
+the benefit unmodified.</p>
 <h2 id="the-machine">The machine<a class="headerlink" href="#the-machine" title="Permanent link">&para;</a></h2>
 <p>The result is a 68040-compatible out-of-order core, derived from superdupersparc, for running
 68040 operating systems. The core executes only a micro-op ISA, <strong>uisa</strong>; 68k

@@ -1177,7 +1177,7 @@
 
 
 <h1 id="reference-generated">Reference (generated)<a class="headerlink" href="#reference-generated" title="Permanent link">&para;</a></h1>
-<p>Spec version <strong>0.1-draft</strong>. 797 concrete instruction variants.</p>
+<p>Spec version <strong>0.1-draft</strong>. 841 concrete instruction variants.</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1357,6 +1357,11 @@
 <td>signed</td>
 </tr>
 <tr>
+<td>MSF</td>
+<td><code>op[31:26]</code> <code>rd[25:20]</code> <code>rs1[19:14]</code> <code>sp[13:12]</code> <code>sz[11:10]</code> <code>fz[9:8]</code> <code>imm[7:0]</code></td>
+<td>signed</td>
+</tr>
+<tr>
 <td>MW</td>
 <td><code>op[31:26]</code> <code>rd[25:20]</code> <code>rs1[19:14]</code> <code>rs2[13:8]</code> <code>sp[7:6]</code> <code>imm[5:0]</code></td>
 <td>signed</td>
@@ -1389,6 +1394,11 @@
 <tr>
 <td>FC</td>
 <td><code>op[31:26]</code> <code>rsv[25:25]</code> <code>rs1[24:20]</code> <code>imm[19:0]</code></td>
+<td>signed</td>
+</tr>
+<tr>
+<td>DG</td>
+<td><code>op[31:26]</code> <code>rd[25:20]</code> <code>cond[19:16]</code> <code>imm[15:0]</code></td>
 <td>signed</td>
 </tr>
 <tr>
@@ -1468,7 +1478,7 @@
 <td>PROBER</td>
 <td>PROBEW</td>
 <td>SYS</td>
-<td>LD32F</td>
+<td>LDF</td>
 </tr>
 <tr>
 <td><strong>40</strong></td>
@@ -1486,7 +1496,7 @@
 <td>FP</td>
 <td>FCOND</td>
 <td>GBU</td>
-<td><em>FP</em></td>
+<td>GDB</td>
 <td><em>FP</em></td>
 <td>STC</td>
 <td>LDC</td>
@@ -2158,6 +2168,14 @@
 <td>rs1, imm</td>
 <td><code>if (a != 0) GNPC_SET(GPC_INSN + b);</code></td>
 <td>Guest branch if rs1 is nonzero (DBF).</td>
+</tr>
+<tr>
+<td><code>gdb.&lt;cc&gt;</code></td>
+<td>DG</td>
+<td>GDB cond=cc</td>
+<td>rd, imm</td>
+<td><code>uint32_t m = COND ? 0u : 0xffffu; r = (OLD &amp; 0xffff0000u) | ((OLD + m) &amp; 0xffffu); if ((OLD &amp; m) != 0) GNPC_SET(GPC_INSN + b);</code></td>
+<td>68k DBcc: if cond is false, subtract 1 from the low word of rd (the upper word stays) and branch unless that word was 0; if cond is true, nothing. gdb.f is DBF. One register source and one result (rd is both): the adder makes the count while the branch tests the old one. cc: t f hi ls cc cs ne eq vc vs pl mi ge lt gt le. (reads nzvc)</td>
 </tr>
 <tr>
 <td><code>gjr</code></td>
@@ -3448,8 +3466,36 @@ Syntax: <code>ld.32.gd rd, disp(rs1)</code>; stores take the data register in th
 <td></td>
 </tr>
 <tr>
+<td><code>ld.8.f</code></td>
+<td>LDF</td>
+<td>load</td>
+<td>1</td>
+<td>rd[7:0] = the byte, rd[31:8] unchanged; N = bit 7 of the byte, Z = (byte == 0), V = C = 0; X unaffected (68k MOVE.B to Dn).</td>
+</tr>
+<tr>
+<td><code>ld.16.f</code></td>
+<td>LDF</td>
+<td>load</td>
+<td>2</td>
+<td>rd[15:0] = the word, rd[31:16] unchanged; N = bit 15 of the word, Z = (word == 0), V = C = 0; X unaffected (68k MOVE.W to Dn).</td>
+</tr>
+<tr>
+<td><code>ld.8u.f</code></td>
+<td>LDF</td>
+<td>load</td>
+<td>1</td>
+<td>As ld.8u, and N = bit 7 of the byte, Z = (byte == 0), V = C = 0; X unaffected.</td>
+</tr>
+<tr>
+<td><code>ld.16u.f</code></td>
+<td>LDF</td>
+<td>load</td>
+<td>2</td>
+<td>As ld.16u, and N = bit 15 of the word, Z = (word == 0), V = C = 0; X unaffected.</td>
+</tr>
+<tr>
 <td><code>ld.32.f</code></td>
-<td>LD32F</td>
+<td>LDF</td>
 <td>load</td>
 <td>4</td>
 <td>As ld.32, and N = bit 31 of the value, Z = (value == 0), V = C = 0; X unaffected (68k MOVE.L's flags).</td>
@@ -3474,6 +3520,27 @@ Syntax: <code>ld.32.gd rd, disp(rs1)</code>; stores take the data register in th
 <td>store</td>
 <td>4</td>
 <td></td>
+</tr>
+<tr>
+<td><code>st.8.f</code></td>
+<td>STC</td>
+<td>store</td>
+<td>1</td>
+<td>As st.8, and N = bit 7 of the byte, Z = (byte == 0), V = C = 0; X unaffected (68k MOVE.B to memory).</td>
+</tr>
+<tr>
+<td><code>st.16.f</code></td>
+<td>STC</td>
+<td>store</td>
+<td>2</td>
+<td>As st.16, and N = bit 15 of the word, Z = (word == 0), V = C = 0; X unaffected.</td>
+</tr>
+<tr>
+<td><code>st.32.f</code></td>
+<td>STC</td>
+<td>store</td>
+<td>4</td>
+<td>As st.32, and N = bit 31 of the value, Z = (value == 0), V = C = 0; X unaffected.</td>
 </tr>
 <tr>
 <td><code>ldl.8</code></td>
@@ -3959,7 +4026,7 @@ Syntax: <code>ld.32.gd rd, disp(rs1)</code>; stores take the data register in th
 <li><code>x2</code>: millicode PC</li>
 </ul>
 <hr />
-<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/6100ef8">dsheffie/uisa</a> 6100ef8 (main).</em></p>
+<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/61207e0">dsheffie/uisa</a> 61207e0 (main).</em></p>
 
 
 

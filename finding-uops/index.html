@@ -1197,8 +1197,7 @@ different question:</p>
 <p>This page is about how the search works, what it found, and what it can't tell you.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The new uops described here run in the simulated core. They aren't in the published
-source or on the FPGA yet.</p>
+<p>The new uops described here run in the simulated core. They aren't on the FPGA yet.</p>
 </div>
 <h2 id="the-rules">The rules<a class="headerlink" href="#the-rules" title="Permanent link">&para;</a></h2>
 <p>The core has to stay the core. New uops may add a little logic, but not register file
@@ -1691,7 +1690,8 @@ the ones above.)</p>
 <ul>
 <li><strong>Fewer uops doesn't mean fewer cycles.</strong> Flag-setting stores took Dhrystone from 1.35 uops per
   instruction to 1.20 and saved nothing.</li>
-<li><strong>Indexed loads weren't worth it.</strong> They save about 0.1%. CoreMark's common indexed
+<li><strong>Indexed loads barely help.</strong> They save 0.15% at best. We kept them, since the extra adder
+  input didn't slow the clock. CoreMark's common indexed
   load is <code>MOVE.W (d8,An,Xn),Dn</code>, which keeps the top half of <code>Dn</code> and so needs a third
   register read.</li>
 <li><strong>Test the uop you think you built.</strong> Our first measurement of the one-uop push showed exactly zero
