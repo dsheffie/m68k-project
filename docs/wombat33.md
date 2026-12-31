@@ -33,6 +33,5 @@ screen, keyboard, mouse and sound are served to a browser.
 Ethernet does not work yet: nothing keeps the caches coherent with
 its DMA.
 
-!!! note
-    wombat33's source is not public yet. The Mac ROM and Mac OS are Apple's and
-    are not distributed.
+Source: [github.com/dsheffie/wombat33](https://github.com/dsheffie/wombat33). The Mac
+ROM and Mac OS are Apple's and are not distributed.

@@ -313,5 +313,4 @@ and Linux. The uop flows themselves are being
 [proved against a formal 68020 specification](formal-spec/pla.md). For the FPGA,
 the synthesized netlist is also simulated against the source.
 
-!!! note
-    The core's source is not public yet.
+Source: [github.com/dsheffie/m68k](https://github.com/dsheffie/m68k).

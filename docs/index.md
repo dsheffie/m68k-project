@@ -98,4 +98,5 @@ repository's README names the people.
 - uisa: [github.com/dsheffie/uisa](https://github.com/dsheffie/uisa)
 - Formal spec: [github.com/dsheffie/m68k-formal-spec](https://github.com/dsheffie/m68k-formal-spec)
 - q800sim: [github.com/dsheffie/q800sim](https://github.com/dsheffie/q800sim)
-- The core and wombat33 are not public yet.
+- The core: [github.com/dsheffie/m68k](https://github.com/dsheffie/m68k)
+- wombat33: [github.com/dsheffie/wombat33](https://github.com/dsheffie/wombat33)
