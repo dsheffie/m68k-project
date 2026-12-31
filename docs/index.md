@@ -1,6 +1,40 @@
 # Project m68k
 
-A 68040-compatible out-of-order core, derived from superdupersparc, for running
+**Can modern computer science ideas make CISC easier to build?** That is what this whole
+project is about.
+
+It began with one of those ideas: if the compiler allocates registers in SSA, so that
+["fits without spilling" is a static check](uisa/ucc.md#the-idea-allocate-in-ssa-so-fits-without-spilling-is-a-static-check), can a high-level language be
+used to write the millicode for a machine with a complex ISA?
+
+Millicode has no stack, so it has nowhere to spill a register. A routine either fits in the
+registers or it can't be used, and the compiler has to be able to tell which. The 68k is the
+complex ISA we are trying it on, and the rest of the project is there to test it on real
+software.
+
+## Extending an idea from Berkeley
+
+Berkeley's [agile approach to building RISC-V processors](https://people.eecs.berkeley.edu/~krste/papers/agile-ieeemicro2016.pdf)
+(Lee et al., IEEE Micro, 2016) showed that a small team can build real processors by
+borrowing from modern software: working prototypes from the start, and better tools and
+generators over polishing one design by hand. It did that with a simple ISA, RISC-V.
+
+This project takes the same idea a step further, to a complex ISA. There, much of the work is
+in the instructions themselves, so that is where the tools go:
+
+| | Berkeley's agile approach | What this project adds |
+|---|---|---|
+| ISA | RISC-V, whose base has fewer than 50 user-level instructions | The 68k, with the software that already exists for it |
+| Tools and generators | For the hardware: cores, caches, interconnect | For the instructions: part of the millicode, from C (the rest is assembly so far), and the decode tables, from a specification |
+| Checking | Running real software on FPGA prototypes | Also a static check that millicode fits in the registers, and proofs of the common instructions |
+
+An instruction that becomes millicode is a program, so it can be [compiled](uisa/ucc.md), run
+in a simulator and tested like one. The common instructions are short uop sequences from the
+specification, which can be [proved correct](formal-spec/pla.md) one at a time.
+
+## The machine
+
+The result is a 68040-compatible out-of-order core, derived from superdupersparc, for running
 68040 operating systems. The core executes only a micro-op ISA, **uisa**; 68k
 instructions reach it two ways:
 
@@ -10,6 +44,9 @@ instructions reach it two ways:
   control, the rarer floating point) jumps to millicode: ordinary uisa code in
   an on-chip ROM, written in assembly and in a C subset compiled by our own
   compiler, `ucc`.
+
+The millicode path is the experiment. The [front end](front-end.md) is infrastructure for
+testing it, in an area where the author has little to no experience or interest.
 
 On a NeXTSTEP 2.2 boot to the desktop, about 95% of executed 68k instructions
 take the PLA path (see [PLA flow coverage](uisa/flows.md)).
@@ -89,7 +126,10 @@ ZU7EV. [The core](core.md) has the block diagram.
 
 ## Acknowledgments
 
-The project stands on other people's work: QEMU's Quadra 800, Previous, WinUAE,
+The core's [front end](front-end.md) is Henry Wong's design, from his thesis on an x86
+soft processor, retargeted to the 68k and a narrower decode.
+
+The project stands on other people's work too: QEMU's Quadra 800, Previous, WinUAE,
 MAME, Boyer and Yu's MC68020 specification, Berkeley SoftFloat and more. Each
 repository's README names the people.
 

@@ -254,7 +254,8 @@ in the stages they occupy. Dashed lines are redirects and the shorter path after
 ## Fetch
 
 This section and the next two are a summary; [the front end](front-end.md) has a
-page of its own.
+page of its own. It is Henry Wong's front end design, retargeted to the 68k and a
+narrower decode.
 
 A 512-entry predictor picks the next fetch pc every cycle. The full prediction
 (a branch target buffer, a small TAGE, an indirect-jump table and a return

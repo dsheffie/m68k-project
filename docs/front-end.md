@@ -2,8 +2,27 @@
 
 The front end turns 68k code into uops for [the core](core.md). It is two thirds
 of the core: 112,000 of its 165,000 LUTs. The whole back end, the FPU, the data
-cache and the L2 fit in the other third. This page is about what it does, where
-the area goes, and how we plan to shrink it.
+cache and the L2 fit in the other third.
+
+It is also where most of the difficulty is. The back end sees simple uops and
+does not know what a 68k is. Everything awkward about the 68k has to be dealt with
+before that: variable length, addressing modes, instructions that touch memory
+many times, exceptions partway through. This page covers how it works, the hard
+cases, where the area goes and how we plan to shrink it.
+
+!!! note "This is Henry Wong's front end"
+    The design is Henry Wong's, from his PhD thesis *A Superscalar Out-of-Order x86
+    Soft Processor for FPGA* (University of Toronto, 2017). We pointed Claude at the
+    thesis, and it retargeted the design to the 68k and to a narrower decode, one
+    instruction a cycle instead of two. [What changed](#what-we-changed-from-wongs-design)
+    is listed below.
+
+!!! note "Why it exists"
+    The front end is infrastructure. The experiment is
+    [whether a high-level language can be used to write millicode](index.md) for a machine
+    with a complex ISA. Testing that on real 68k software takes a front end that can run it. The author has little to no experience with
+    front ends like this one, or interest in them, so don't read this page as expert advice
+    on how to build one.
 
 !!! note "Work in progress"
     The structure and sizes below are the design as it is today. The
@@ -84,7 +103,7 @@ the area goes, and how we plan to shrink it.
 <rect class="box slow" x="163" y="446" width="122" height="62" rx="5"/>
 <text class="t" x="224" y="466.5">low68k</text>
 <text class="s" x="224" y="481.5">up to 6 rows,</text>
-<text class="s" x="224" y="496.5">one cycle</text>
+<text class="s" x="224" y="496.5">all at once</text>
 <path class="bus" d="M224,508 V560"/>
 <path class="wire" d="M362,426 V444"/>
 <rect class="box slow" x="301" y="446" width="122" height="62" rx="5"/>
@@ -139,6 +158,26 @@ Two things make 68k code hard to feed to a uop core:
 - **One instruction can be many uops.** `MOVEM` can move 16 registers, and a
   memory-to-memory move with two indexed operands does several address
   calculations.
+
+### Fetching down the predicted path
+
+Fetch asks for a line every cycle, before it knows what is in the last one:
+
+- **The fast predictor** (512 entries) says where to go next, in one cycle.
+- **The full predictor** answers a cycle later and wins if they differ, which costs
+  one cycle. It has four parts:
+    - a branch target buffer, 256 sets of 4 ways;
+    - a direction for each of a line's eight slots, from 16K two-bit counters and a
+      1K-entry tagged table that uses the last 16 branches;
+    - a 1K-entry table for indirect jumps, using 48 bits of history;
+    - an 8-entry return stack.
+- **Each fetched line gets a record** of the branch history it was predicted with.
+  Every uop carries its line's number to retirement, so a branch trains the
+  predictor with the history that was really used.
+
+All of this happens before anyone knows where the instructions are, so a prediction
+can be nonsense: a stale entry can claim a branch in the middle of an instruction.
+That gets caught [further on](#checking-the-prediction).
 
 ### Finding instructions
 
@@ -208,6 +247,31 @@ one table lookup a cycle.
 It sounds expensive, but it isn't: the table and its loop are 4,500 LUTs, 4% of
 the front end. Uops are made only for the one instruction the pointer picks.
 
+The opword gives most lengths, but not all of them:
+
+- **Full-format index words.** An indexed address can use a longer extension word,
+  whose own bits say how many more words follow. A `MOVE` can have two, and the
+  second one's position depends on the first. So sizing takes two steps: from
+  the opword, then again with the index words added in.
+- **Line crossings.** An instruction can be 22 bytes, so it can touch three lines. A
+  slot near the end of a line is sized again when the next line arrives.
+- **Dead ends.** The loop stops and reports it when an instruction runs past the end
+  of a block predicted to jump away, runs into a page that faulted, or starts at an
+  odd address.
+
+### Checking the prediction
+
+Once the instruction is known, its real type is compared with what fetch assumed:
+
+- **Not that kind of branch:** the prediction came from a stale or aliased entry. It
+  is dropped, and if fetch had jumped, it goes back to the straight-line path.
+- **Right branch, wrong target:** a direct branch's target can be worked out here, so
+  fetch is sent there without waiting for the branch to execute.
+- **A branch fetch missed:** a jump, call or return is taken from here.
+- **An `RTS` that isn't a return:** 68k code sometimes pushes an address and uses `RTS`
+  to jump to it. A small table learns which ones do, and uses the indirect
+  predictor for them.
+
 ### Making uops
 
 A ROM lookup by opword picks the route:
@@ -221,6 +285,360 @@ A ROM lookup by opword picks the route:
 - **Millicode** takes the rest, one routine at a time, with a branch predictor of
   its own.
 
+For 637 of the opwords the opword isn't enough: the next word picks among several
+quite different operations. Those need a second lookup, with 2,252 variants.
+
+Each engine exists because of one kind of awkward instruction:
+
+| Engine | What it has to do |
+|---|---|
+| `low68k` | Work on up to six rows together: expand index words, find each immediate, resolve PC-relative addresses, fold address updates, drop uops that are no longer needed, and pack what is left into queue entries |
+| `lw68k` | The same work for longer flows, one row at a time, at about three cycles a row |
+| `lf68k` | `MOVEM`: walk a 16-bit register list in either direction, up to four uops a cycle, including the case where the base register is itself in the list |
+| `lx68k` | `FMOVEM` and `FMOVE.X` stores: three memory words for each 80-bit register |
+| `lfe68k` | Cut long flows into pieces that are safe to restart, and split misaligned accesses into bytes and words |
+
+### A worked example
+
+Here is a small loop, one basic block. It adds up an array, looks up a table,
+counts into a histogram and copies a table entry:
+
+```asm
+loop:   move.l  (a0)+,d0              ; 1
+        add.l   d0,d1                 ; 2
+        move.l  8(a2,d2.l*4),d3       ; 3
+        addq.w  #1,4(a1,d0.w*2)       ; 4
+        addq.l  #1,d2                 ; 5
+        move.l  (a2,d2.l*4),(a3)+     ; 6
+        subq.l  #1,d7                 ; 7
+        bne.s   loop                  ; 8
+```
+
+**1. Fetch and size.** The loop is 22 bytes, so it covers one 16-byte line and
+part of the next. Every slot of both lines is sized as it arrives:
+
+<figure class="fe-fig" markdown="0">
+<svg viewBox="0 0 1000 346" role="img" aria-labelledby="fe5-t fe5-d" xmlns="http://www.w3.org/2000/svg">
+<title id="fe5-t">The example loop in two cache lines</title>
+<desc id="fe5-d">Eleven 16-bit words in two 16-byte lines, with the length and next pointer made for each slot; instruction 6 starts in the last slot of line A and ends in the first slot of line B.</desc>
+<text class="s r" x="110" y="52">line A</text>
+<rect class="box" x="120" y="30" width="105" height="34"/>
+<text class="t" x="172.5" y="52">2018</text>
+<rect class="box" x="225" y="30" width="105" height="34"/>
+<text class="t" x="277.5" y="52">d280</text>
+<rect class="box" x="330" y="30" width="105" height="34"/>
+<text class="t" x="382.5" y="52">2632</text>
+<rect class="box" x="435" y="30" width="105" height="34"/>
+<text class="s" x="487.5" y="52">2c08</text>
+<rect class="box" x="540" y="30" width="105" height="34"/>
+<text class="t" x="592.5" y="52">5271</text>
+<rect class="box" x="645" y="30" width="105" height="34"/>
+<text class="s" x="697.5" y="52">0204</text>
+<rect class="box" x="750" y="30" width="105" height="34"/>
+<text class="t" x="802.5" y="52">5282</text>
+<rect class="box" x="855" y="30" width="105" height="34"/>
+<text class="t" x="907.5" y="52">26f2</text>
+<text class="s r" x="110" y="94">instructions</text>
+<rect class="box slow" x="123" y="74" width="99" height="30" rx="4"/>
+<text class="" x="172.5" y="94">1</text>
+<rect class="box slow" x="228" y="74" width="99" height="30" rx="4"/>
+<text class="" x="277.5" y="94">2</text>
+<rect class="box slow" x="333" y="74" width="204" height="30" rx="4"/>
+<text class="" x="435" y="94">3</text>
+<rect class="box slow" x="543" y="74" width="204" height="30" rx="4"/>
+<text class="" x="645" y="94">4</text>
+<rect class="box slow" x="753" y="74" width="99" height="30" rx="4"/>
+<text class="" x="802.5" y="94">5</text>
+<rect class="box slow" x="858" y="74" width="99" height="30" rx="4"/>
+<text class="" x="907.5" y="94">6, first half</text>
+<text class="s r" x="110" y="130">length</text>
+<text class="s r" x="110" y="156">next</text>
+<text class="t" x="172.5" y="130">1</text>
+<text class="t" x="172.5" y="156">A1</text>
+<text class="t" x="277.5" y="130">1</text>
+<text class="t" x="277.5" y="156">A2</text>
+<text class="t" x="382.5" y="130">2</text>
+<text class="t" x="382.5" y="156">A4</text>
+<text class="s" x="487.5" y="130">(1)</text>
+<text class="s" x="487.5" y="156">(A4)</text>
+<text class="t" x="592.5" y="130">2</text>
+<text class="t" x="592.5" y="156">A6</text>
+<text class="s" x="697.5" y="130">(2)</text>
+<text class="s" x="697.5" y="156">(A7)</text>
+<text class="t" x="802.5" y="130">1</text>
+<text class="t" x="802.5" y="156">A7</text>
+<text class="t" x="907.5" y="130">2</text>
+<text class="t" x="907.5" y="156">B1</text>
+<text class="s r" x="110" y="222">line B</text>
+<rect class="box" x="120" y="200" width="105" height="34"/>
+<text class="s" x="172.5" y="222">2c00</text>
+<rect class="box" x="225" y="200" width="105" height="34"/>
+<text class="t" x="277.5" y="222">5387</text>
+<rect class="box" x="330" y="200" width="105" height="34"/>
+<text class="t" x="382.5" y="222">66ea</text>
+<rect class="box" x="435" y="200" width="105" height="34"/>
+<text class="s" x="487.5" y="222"></text>
+<rect class="box" x="540" y="200" width="105" height="34"/>
+<text class="s" x="592.5" y="222"></text>
+<rect class="box" x="645" y="200" width="105" height="34"/>
+<text class="s" x="697.5" y="222"></text>
+<rect class="box" x="750" y="200" width="105" height="34"/>
+<text class="s" x="802.5" y="222"></text>
+<rect class="box" x="855" y="200" width="105" height="34"/>
+<text class="s" x="907.5" y="222"></text>
+<text class="s r" x="110" y="264">instructions</text>
+<rect class="box slow" x="123" y="244" width="99" height="30" rx="4"/>
+<text class="" x="172.5" y="264">6, second half</text>
+<rect class="box slow" x="228" y="244" width="99" height="30" rx="4"/>
+<text class="" x="277.5" y="264">7</text>
+<rect class="box slow" x="333" y="244" width="99" height="30" rx="4"/>
+<text class="" x="382.5" y="264">8</text>
+<text class="s r" x="110" y="300">length</text>
+<text class="s r" x="110" y="326">next</text>
+<text class="s" x="172.5" y="300">(1)</text>
+<text class="s" x="172.5" y="326">(B1)</text>
+<text class="t" x="277.5" y="300">1</text>
+<text class="t" x="277.5" y="326">B2</text>
+<text class="t" x="382.5" y="300">1</text>
+<text class="t" x="382.5" y="326">A0, predicted</text>
+<text class="s" x="487.5" y="300"></text>
+<text class="s" x="487.5" y="326"></text>
+<text class="s" x="592.5" y="300"></text>
+<text class="s" x="592.5" y="326"></text>
+<text class="s" x="697.5" y="300"></text>
+<text class="s" x="697.5" y="326"></text>
+<text class="s" x="802.5" y="300"></text>
+<text class="s" x="802.5" y="326"></text>
+<text class="s" x="907.5" y="300"></text>
+<text class="s" x="907.5" y="326"></text>
+<text class="s" x="700" y="222">after the loop</text>
+</svg>
+<figcaption>The loop's 11 words, in hex, and the table made from them. Bracketed entries are extension words sized as if they were instructions: <code>2c08</code> would be <code>move.l a0,d6</code>. The pointer never lands on them.</figcaption>
+</figure>
+
+Instruction 6 crosses into line B, so its entry has to wait until line B is
+there too.
+
+**2. Follow the pointers.** The pointer loop visits A0, A1, A2, A4, A6, A7, B1 and
+B2, one a cycle. The `bne` at B2 is predicted taken, so the next stop is A0 again,
+from the block the predictor has already fetched.
+
+**3. Classify and make uops.** Seven of the eight take the fast path. Number 4 is
+five uops, one more than the fast path takes, so it goes to `low68k`:
+
+| | Instruction | Route | Uops |
+|--:|---|---|---|
+| 1 | `move.l (a0)+,d0` | fast | `ld.32.f.gd d0, 0(a0)`, which also adds 4 to `a0` |
+| 2 | `add.l d0,d1` | fast | `add.32 d1, d1, d0` |
+| 3 | `move.l 8(a2,d2.l*4),d3` | fast | `sh2add x30, a2, d2`<br>`ld.32.f.gd d3, 8(x30)` |
+| 4 | `addq.w #1,4(a1,d0.w*2)` | `low68k` | `sext16 x31, d0`<br>`sh1add x31, a1, x31`<br>`ld.16u.gd x29, 4(x31)`<br>`addi.16z x29, x29, 1`<br>`st.16.gd x29, 4(x31)` |
+| 5 | `addq.l #1,d2` | fast | `addi.32 d2, d2, 1` |
+| 6 | `move.l (a2,d2.l*4),(a3)+` | fast | `sh2add x30, a2, d2`<br>`ld.32.f.gd x28, 0(x30)`<br>`st.32.post.gd x28, 4(a3)` |
+| 7 | `subq.l #1,d7` | fast | `subi.32 d7, d7, 1` |
+| 8 | `bne.s loop` | fast | `gbcc.ne -20` |
+
+`x28` to `x31` are temporaries 68k code can't see. Two details save uops:
+
+- The `(a0)+` update rides on the load instead of being an add of its own.
+- A `.l` index needs no sign extension. The `.w` index in number 4 does, and that
+  is its fifth uop.
+
+**4. Hand over.** That is 8 instructions and 15 uops, and the best a pass can do
+here is 15 cycles:
+
+<figure class="fe-fig" markdown="0">
+<svg viewBox="0 0 1000 284" role="img" aria-labelledby="fe6-t fe6-d" xmlns="http://www.w3.org/2000/svg">
+<title id="fe6-t">One pass of the loop, cycle by cycle</title>
+<desc id="fe6-d">Instructions 1 to 3 leave in cycles 0 to 2, instruction 4 occupies low68k from cycle 3 to 7, 5 leaves in cycle 9, 6 in 10, 7 in 13 and 8 in 14.</desc>
+<text class="s" x="311" y="20">0</text>
+<text class="s" x="353" y="20">1</text>
+<text class="s" x="395" y="20">2</text>
+<text class="s" x="437" y="20">3</text>
+<text class="s" x="479" y="20">4</text>
+<text class="s" x="521" y="20">5</text>
+<text class="s" x="563" y="20">6</text>
+<text class="s" x="605" y="20">7</text>
+<text class="s" x="647" y="20">8</text>
+<text class="s" x="689" y="20">9</text>
+<text class="s" x="731" y="20">10</text>
+<text class="s" x="773" y="20">11</text>
+<text class="s" x="815" y="20">12</text>
+<text class="s" x="857" y="20">13</text>
+<text class="s" x="899" y="20">14</text>
+<text class="s r" x="280" y="20">cycle</text>
+<text class="r" x="280" y="46">1 &#160; move.l (a0)+,d0</text>
+<rect class="bar" x="292" y="33" width="38" height="18" rx="3"/>
+<text class="r" x="280" y="74">2 &#160; add.l d0,d1</text>
+<rect class="bar" x="334" y="61" width="38" height="18" rx="3"/>
+<text class="r" x="280" y="102">3 &#160; move.l 8(a2,d2.l*4),d3</text>
+<rect class="bar" x="376" y="89" width="38" height="18" rx="3"/>
+<text class="r" x="280" y="130">4 &#160; addq.w #1,4(a1,d0.w*2)</text>
+<rect class="bars" x="418" y="117" width="206" height="18" rx="3"/>
+<text class="r" x="280" y="158">5 &#160; addq.l #1,d2</text>
+<rect class="box gone" x="628" y="145" width="40" height="18" rx="3"/>
+<rect class="bar" x="670" y="145" width="38" height="18" rx="3"/>
+<text class="r" x="280" y="186">6 &#160; move.l (a2,d2.l*4),(a3)+</text>
+<rect class="bar" x="712" y="173" width="38" height="18" rx="3"/>
+<text class="r" x="280" y="214">7 &#160; subq.l #1,d7</text>
+<rect class="box gone" x="754" y="201" width="82" height="18" rx="3"/>
+<rect class="bar" x="838" y="201" width="38" height="18" rx="3"/>
+<text class="r" x="280" y="242">8 &#160; bne.s loop</text>
+<rect class="bar" x="880" y="229" width="38" height="18" rx="3"/>
+<rect class="bar" x="292" y="262" width="20" height="12" rx="2"/>
+<text class="s l" x="320" y="272">handed over, fast path</text>
+<rect class="bars" x="492" y="262" width="20" height="12" rx="2"/>
+<text class="s l" x="520" y="272">in low68k</text>
+<rect class="box gone" x="586" y="262" width="20" height="12" rx="2"/>
+<text class="s l" x="614" y="272">waiting</text>
+</svg>
+<figcaption>When each instruction goes from classify to the raw instruction queue, in a pass with no cache misses. Measured in simulation of the RTL.</figcaption>
+</figure>
+
+- **Cycles 0 to 2:** one instruction a cycle, the most the front end does.
+- **Cycles 3 to 7:** number 4 waits for `low68k`, which takes five cycles to answer.
+  Its five uops are too many for one queue entry, so they go in as two, and that
+  costs cycle 8.
+- **Cycles 11 and 12:** the raw queue is full and number 7 waits. Rename takes at
+  most two uops a cycle and is still working through the ones before it.
+- **Cycle 14 to the next pass:** the `bne` leaves in cycle 14 and number 1 of the
+  next pass right behind it. A correctly predicted branch costs nothing.
+
+Passes that miss the data cache take 22 or 28 cycles: the back end fills up, and
+the front end waits.
+
+One instruction in eight took the slow path, and it cost six of the 15 cycles.
+
+## What we changed from Wong's design
+
+The backbone is his: size every possible start position ahead of time, keep the loop
+that picks the next instruction as short as possible, decode through opcode ROMs, fill
+in the operands a stage later, and let decode run ahead of rename through a queue.
+
+| | Wong's x86 | This core |
+|---|---|---|
+| Instructions a cycle | 2 | 1 |
+| Possible start positions | Every byte | Every 16-bit word |
+| Picking the next instruction | From a 24-byte queue, with the lengths of pairs worked out ahead | From a table of pointers over the fetched lines |
+| Longer instructions | Microcode, estimated but not built | Five engines and millicode |
+
+The last row is where the two part ways. In his x86 workloads, instructions of more than
+four uops were 0.08% of the total. The 68k has `MOVEM` and richer addressing modes, so the
+slow paths matter much more, and they are the part we added.
+
+## The hard cases
+
+The loop in the worked example is the easy part. Most of the design effort went into
+the instructions that don't behave like that.
+
+### Instructions too long for the core
+
+The core takes at most eight uops as one unit that retires together. A `MOVEM` of 16
+registers is far more than that, so it goes in as several units, called chunks. If a
+later one takes a page fault, the operating system fixes the page and the whole
+instruction runs again from the start. That is only safe if nothing it needs has
+already changed.
+
+So long instructions follow four rules:
+
+1. After the first chunk that changes a 68k register, no later chunk touches memory.
+2. A register changed before the last chunk is one the instruction doesn't read first.
+3. A chunk before the last may store only if the instruction never loads.
+4. The first chunk changes no 68k registers.
+
+These decide what the uops look like. A `MOVEM` from memory can't load straight into
+its registers. When the list is long, it loads into temporaries, and copies them only
+after every load has succeeded:
+
+```
+movem.l (a0)+,d0-d7/a1-a6
+
+  chunks 1, 2...   load each value into a temporary   (may fault, nothing lost)
+  the last chunks  copy the temporaries to d0-d7/a1-a6
+  the very end     a0 = a0 + 56
+```
+
+Those are the kinds of cuts `lf68k` and `lfe68k` have to find, in hardware, for every
+combination of registers and addressing mode.
+
+### Misaligned accesses
+
+68k code can read a long from an odd address. Inside one 16-byte line that costs
+nothing, and across two lines of a page the data cache makes two passes. The front
+end gets involved when an access crosses into another page, because that needs two
+translations. The core throws the instruction out when it reaches the head of the
+reorder buffer, and the front end issues it again with every access split into
+aligned pieces.
+
+### Device registers
+
+Reading a device register can change it, so it must happen exactly once and never on
+a wrong guess. An instruction that makes several uops and reaches uncached memory is
+stopped before the access and run again alone. A memory-to-memory `MOVE` does two
+accesses, and restarting between them would repeat the first. It goes to a millicode
+routine that does one access at a time. That is safe but slow: a couple of hundred
+cycles.
+
+### Millicode
+
+Millicode is ordinary [uisa](uisa/index.md) code in a ROM inside the front end, so
+running it means being a second, simpler front end:
+
+- **Going in:** five uops hand the routine the opword, the next eight bytes, and the
+  address of the next instruction. If the instruction sits at the end of a block
+  predicted to jump away, those eight bytes aren't there, and the prediction is
+  dropped.
+- **Inside:** a word a cycle, with its own branch predictor. Decode also tracks the
+  registers a routine sets to constants, so that jumps through a table don't have to
+  wait for the back end.
+- **Coming out:** fetch has been working on the 68k code after the instruction all
+  along, so there is no gap if the guess was right.
+- **Restarts:** a wrong branch inside a routine restarts inside the routine, not at
+  the 68k instruction, so every restart has to say which kind of address it has.
+
+### Exceptions and interrupts
+
+They come from three places: decode (an illegal opword), a millicode routine (a
+`TRAP`), or an instruction already in the back end (a page fault, a divide by zero).
+All three end in the same routine, which builds the stack frame. The front end
+remembers where each vector went last and which address each exception saved, so it can
+predict both the handler and the `RTE` that comes back.
+
+Interrupts are only taken between 68k instructions, never between the pieces of one.
+
+## How it got this way
+
+The first complete version, in December 2026, was **630,000 LUTs**, too big to be
+useful.
+
+**The size** was mostly plumbing. About ten sources could each hand decode up to eight
+uops a cycle, and more than half the logic was the switch that picked between them
+and packed the results side by side. Giving every uop a fixed place, instead of packing
+them, brought the front end down to 327,000.
+
+**Ports** were behind much of the rest. An FPGA's small memories have one write port,
+and each extra read port is another copy. Asking for more than that turns a memory into
+flip-flops and wide muxes. So the front end is shaped by how many things it reads and
+writes at once:
+
+- `low68k` reads six rows of its table together. As one memory with six read ports,
+  the tables took 17,100 LUTs. Split into eight banks, so that six rows in a row are always
+  in six different ones, they moved to block RAM, and `low68k` went from 28,900 LUTs to
+  10,100.
+- Decode used to send the core four uops a cycle. The core renames two, so the other
+  two only filled the queue sooner. Sending two saved 11,600 LUTs across the core, and
+  cost about 1% in speed at most.
+
+**The clock** was one loop. An early routed version needed **38.5 ns, about 26 MHz**. Finding the next instruction meant working out this one's
+length, deciding whether it could leave, moving the window and starting the next
+lookup, all in a single cycle. The table of pointers came from cutting that loop: the
+lengths are worked out ahead of time, so the loop is only a lookup. That, a one-cycle
+predictor and several more pipeline stages got it to 100 MHz, for 2.8% fewer
+instructions per cycle.
+
+**One idea was dropped.** The instruction cache used to store the position of
+instructions in each line, so that two could be decoded a cycle. The second one gained
+0.1% at most and the extra bits made the cache 75% bigger.
+
 ## Where the area goes
 
 <figure class="fe-fig" markdown="0">
@@ -228,8 +646,8 @@ A ROM lookup by opword picks the route:
 <title id="fe3-t">Front-end LUTs by block</title>
 <desc id="fe3-d">Horizontal bars: low68k 23,598, lf68k 15,966, lfe68k 10,754, lw68k 8,737, lx68k 1,016, fetch68k 20,926, Branch predictors 9,243, dec68k 5,578, ptr68k 4,494, Everything else 11,873</desc>
 <text class="t l" x="0" y="16">Slow-path engines: 60,100 LUTs</text>
-<g><title>low68k: 23,598 LUTs, less common instructions, one cycle</title><text class="r" x="150" y="45">low68k</text>
-<rect class="bars" x="160" y="31" width="430.0" height="18" rx="3"/><text class="l" x="598" y="45">23,598 <tspan class="s" dx="8">less common instructions, one cycle</tspan></text>
+<g><title>low68k: 23,598 LUTs, less common instructions, all rows at once</title><text class="r" x="150" y="45">low68k</text>
+<rect class="bars" x="160" y="31" width="430.0" height="18" rx="3"/><text class="l" x="598" y="45">23,598 <tspan class="s" dx="8">less common instructions, all rows at once</tspan></text>
 </g>
 <g><title>lf68k: 15,966 LUTs, MOVEM</title><text class="r" x="150" y="71">lf68k</text>
 <rect class="bars" x="160" y="57" width="290.9" height="18" rx="3"/><text class="l" x="458.931" y="71">15,966 <tspan class="s" dx="8">MOVEM</tspan></text>
@@ -284,7 +702,7 @@ still. These are short runs, one to four million instructions each.
 
 ## Making it smaller
 
-**`low68k` does not need to be single-cycle.** It reads up to six rows and builds
+**`low68k` does not need to do every row at once.** It reads up to six rows and builds
 up to eight uops from them at once, so it repeats the same logic for every row
 and then packs the results. `lw68k` already does the same job a row at a time in
 a bit over a third of the area.
