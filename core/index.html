@@ -377,6 +377,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The back end">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-register-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The register file
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1000,6 +1017,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The back end">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-register-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The register file
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1308,7 +1342,7 @@ cycles after a mispredicted branch retires.</p>
 <ul>
 <li><strong>Rename:</strong> two uops a cycle, with NZVC and X renamed as separate resources.</li>
 <li><strong>Banked registers:</strong> the 256 integer registers are three banks, each with a
-  single write port: ALU results, loads, and address-register updates.</li>
+  single write port. <a href="#the-register-file">Why</a> is below.</li>
 <li><strong>Folded updates:</strong> the address update of <code>(An)+</code> and <code>-(An)</code> rides
   on the load or store itself instead of taking a uop of its own.</li>
 <li><strong>Recovery:</strong> mispredicts restart when the branch retires, by copying the
@@ -1324,6 +1358,48 @@ cycles after a mispredicted branch retires.</p>
 <p>As on a 68040, the transcendentals and packed decimal trap to the
 operating system's software. Trace, address errors and the other 68040
 exceptions are taken in millicode.</p>
+<h3 id="the-register-file">The register file<a class="headerlink" href="#the-register-file" title="Permanent link">&para;</a></h3>
+<p>The core can write three integer results a cycle: one from the ALU, multiplier or divider,
+one from a load, and one address update. It can read five.</p>
+<p>That shape is awkward on an FPGA. The small memories built from LUTs have one write port.
+Extra read ports are easy, since each one just reads another copy of the data. Extra write
+ports are not. When we let two results write the same bank, the tools gave up on LUT memory
+and built it from flip-flops, which cost 9,600 more LUTs.</p>
+<p>The fix comes from Henry Wong's PhD thesis, <a href="https://hdl.handle.net/1807/80713"><em>A Superscalar Out-of-Order x86 Soft Processor for
+FPGA</em></a> (University of Toronto, 2017): split the registers into banks by
+which unit writes them.</p>
+<table>
+<thead>
+<tr>
+<th>Bank</th>
+<th>Registers</th>
+<th>Written by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ALU</td>
+<td>128</td>
+<td>ALU, multiply and divide results</td>
+</tr>
+<tr>
+<td>Load</td>
+<td>96</td>
+<td>Loads</td>
+</tr>
+<tr>
+<td>Address</td>
+<td>32</td>
+<td>Address updates folded into loads and stores, such as <code>(An)+</code> and <code>-(An)</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each bank has one write port, and no two units write the same one. Register renaming makes
+this work: every result gets a new physical register anyway, so rename takes it from the bank
+its unit writes. A 68k register isn't tied to a bank. <code>a0</code> is in the address bank after
+<code>move.l (a0)+,d0</code> and in the ALU bank after <code>add.l d1,a0</code>.</p>
+<p>Any read port can read any bank, and the register number says which. Two ports feed the ALU, two feed
+the address adder (base and index), and one reads store data.</p>
 <h2 id="checking">Checking<a class="headerlink" href="#checking" title="Permanent link">&para;</a></h2>
 <p>In simulation the core runs in lockstep with <a href="../q800sim/">q800sim</a>, which
 checks it at every 68k instruction boundary, on directed tests, random programs
