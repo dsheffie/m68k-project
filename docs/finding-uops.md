@@ -9,6 +9,11 @@ different question:
 
 This page is about how the search works, what it found, and what it can't tell you.
 
+The matching and the proofs rest on Robert Boyer and Yuan Yu's [formal model of the
+MC68020](formal-spec/background.md), written at UT Austin around 1992 to prove compiled 68k programs
+correct. We translated it for a modern solver. When this page says "the specification", it
+means their model.
+
 !!! note
     The new uops described here run in the simulated core. They aren't on the FPGA yet.
 
@@ -446,9 +451,15 @@ straightforward optimizations were only found by a person reading the output.
 
 ### An obvious uop, found by inspection
 
-`addq.w #1,4(a1,d0.w*2)` used to sign-extend `d0` in one uop, then shift and add in the next.
-The author read that in [our own example](front-end.md#a-worked-example) and asked why one uop didn't
-do both. The adder could, and our tools had even found it. They just ranked it low.
+`addq.w #1,4(a1,d0.w*2)` used to start with two uops for its address:
+
+| | Uops for the address |
+|---|---|
+| Then | `sext16 x31, d0`<br>`sh1add x31, a1, x31` |
+| Now | `sh1add.w x31, a1, d0` |
+
+The author saw the first version in an earlier edition of [our worked example](front-end.md#a-worked-example) and
+asked why one uop didn't do both. The adder could, and our tools had even found it. They just ranked it low.
 
 They only counted uops, and one uop fewer didn't look like much. But it took the instruction
 from five uops to four, and four is what the fast decode path takes. That matters more than the uop.
@@ -495,6 +506,9 @@ a better one wasn't overlooked.
 
 - A. V. Aho and S. C. Johnson, "[Optimal Code Generation for Expression
   Trees](https://doi.org/10.1145/321958.321970)", *Journal of the ACM*, 1976.
+- R. S. Boyer and Y. Yu, "[Automated Proofs of Object Code for a Widely Used
+  Microprocessor](https://doi.org/10.1145/227595.227603)", *Journal of the ACM*, 1996. The
+  specification itself is in their [1992 report](https://www.cs.utexas.edu/ftp/techreports/tr92-04.pdf).
 - H. Massalin, "[Superoptimizer: A Look at the Smallest
   Program](https://doi.org/10.1145/36206.36194)", *ASPLOS*, 1987.
 - K. Atasu, L. Pozzi and P. Ienne, "[Automatic Application-Specific Instruction-Set Extensions

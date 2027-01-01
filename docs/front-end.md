@@ -11,8 +11,8 @@ many times, exceptions partway through. This page covers how it works, the hard
 cases, where the area goes and how we plan to shrink it.
 
 !!! note "This is Henry Wong's front end"
-    The design is Henry Wong's, from his PhD thesis *A Superscalar Out-of-Order x86
-    Soft Processor for FPGA* (University of Toronto, 2017). We pointed Claude at the
+    The design is Henry Wong's, from his PhD thesis [*A Superscalar Out-of-Order x86
+    Soft Processor for FPGA*](https://hdl.handle.net/1807/80713) (University of Toronto, 2017). We pointed Claude at the
     thesis, and it retargeted the design to the 68k and to a narrower decode, one
     instruction a cycle instead of two. [What changed](#what-we-changed-from-wongs-design)
     is listed below.
@@ -185,6 +185,10 @@ The first problem is solved by brute force, before the loop that needs the
 answer. Every 16-bit slot of a line is sized as if an instruction started
 there, and the result is a table of pointers. Following the instructions is then
 one table lookup a cycle.
+
+!!! note "Why half as many positions as x86"
+    An x86 instruction can start at any byte. A 68k instruction always starts on a 2-byte
+    boundary, so a 16-byte line has 8 possible start positions, not 16.
 
 <figure class="fe-fig" markdown="0">
 <svg viewBox="0 0 1000 252" role="img" aria-labelledby="fe2-t fe2-d" xmlns="http://www.w3.org/2000/svg">
@@ -509,7 +513,7 @@ in the operands a stage later, and let decode run ahead of rename through a queu
 | | Wong's x86 | This core |
 |---|---|---|
 | Instructions a cycle | 2 | 1 |
-| Possible start positions | Every byte | Every 16-bit word |
+| Possible start positions | Every byte: x86 instructions have no alignment | Every second byte: 68k instructions are 2-byte aligned |
 | Picking the next instruction | From a 24-byte queue, with the lengths of pairs worked out ahead | From a table of pointers over the fetched lines |
 | Longer instructions | Microcode, estimated but not built | Five engines and millicode |
 
