@@ -289,7 +289,7 @@ One 68k instruction is decoded a cycle, by one of two paths:
 
 - **Rename:** two uops a cycle, with NZVC and X renamed as separate resources.
 - **Banked registers:** the 256 integer registers are three banks, each with a
-  single write port: ALU results, loads, and address-register updates.
+  single write port. [Why](#the-register-file) is below.
 - **Folded updates:** the address update of `(An)+` and `-(An)` rides
   on the load or store itself instead of taking a uop of its own.
 - **Recovery:** mispredicts restart when the branch retires, by copying the
@@ -305,6 +305,34 @@ One 68k instruction is decoded a cycle, by one of two paths:
 As on a 68040, the transcendentals and packed decimal trap to the
 operating system's software. Trace, address errors and the other 68040
 exceptions are taken in millicode.
+
+### The register file
+
+The core can write three integer results a cycle: one from the ALU, multiplier or divider,
+one from a load, and one address update. It can read five.
+
+That shape is awkward on an FPGA. The small memories built from LUTs have one write port.
+Extra read ports are easy, since each one just reads another copy of the data. Extra write
+ports are not. When we let two results write the same bank, the tools gave up on LUT memory
+and built it from flip-flops, which cost 9,600 more LUTs.
+
+The fix comes from Henry Wong's PhD thesis, [*A Superscalar Out-of-Order x86 Soft Processor for
+FPGA*](https://hdl.handle.net/1807/80713) (University of Toronto, 2017): split the registers into banks by
+which unit writes them.
+
+| Bank | Registers | Written by |
+|---|---|---|
+| ALU | 128 | ALU, multiply and divide results |
+| Load | 96 | Loads |
+| Address | 32 | Address updates folded into loads and stores, such as `(An)+` and `-(An)` |
+
+Each bank has one write port, and no two units write the same one. Register renaming makes
+this work: every result gets a new physical register anyway, so rename takes it from the bank
+its unit writes. A 68k register isn't tied to a bank. `a0` is in the address bank after
+`move.l (a0)+,d0` and in the ALU bank after `add.l d1,a0`.
+
+Any read port can read any bank, and the register number says which. Two ports feed the ALU, two feed
+the address adder (base and index), and one reads store data.
 
 ## Checking
 

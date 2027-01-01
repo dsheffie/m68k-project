@@ -151,7 +151,8 @@ Zynq UltraScale+ ZU7EV. [The core](core.md) has the block diagram.
 ## Acknowledgments
 
 The core's [front end](front-end.md) is Henry Wong's design, from his thesis on an x86
-soft processor, retargeted to the 68k and a narrower decode.
+soft processor, retargeted to the 68k and a narrower decode. The core's
+[banked register file](core.md#the-register-file) is an idea from the same thesis.
 
 The project stands on other people's work too: QEMU's Quadra 800, Previous, WinUAE,
 MAME, Boyer and Yu's MC68020 specification, Berkeley SoftFloat and more. Each
