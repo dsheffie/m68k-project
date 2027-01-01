@@ -447,7 +447,7 @@ from the block the predictor has already fetched.
 - An index is never more than one uop. `sh1add.w` sign-extends the `.w` index in number 4,
   scales it and adds the base, all at once.
 
-**4. Hand over.** That is 8 instructions and 12 uops, and the best a pass can do
+**4. Into the raw queue.** That is 8 instructions and 12 uops, and the best a pass can do
 here is 10 cycles:
 
 <figure class="fe-fig" markdown="0">
@@ -483,9 +483,9 @@ here is 10 cycles:
 <rect class="box gone" x="586" y="229" width="80" height="18" rx="3"/>
 <rect class="bar" x="670" y="229" width="38" height="18" rx="3"/>
 <rect class="bar" x="292" y="262" width="20" height="12" rx="2"/>
-<text class="s l" x="320" y="272">handed over</text>
-<rect class="box gone" x="430" y="262" width="20" height="12" rx="2"/>
-<text class="s l" x="458" y="272">waiting</text>
+<text class="s l" x="320" y="272">enters the raw queue</text>
+<rect class="box gone" x="480" y="262" width="20" height="12" rx="2"/>
+<text class="s l" x="508" y="272">waiting</text>
 </svg>
 <figcaption>When each instruction goes from classify to the raw instruction queue, in a pass with no cache misses. Measured in simulation of the RTL.</figcaption>
 </figure>

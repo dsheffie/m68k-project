@@ -1,9 +1,17 @@
 # Project m68k
 
-**Can modern computer science ideas make CISC easier to build?** That is what this whole
-project is about.
+**Can modern computer science ideas make CISC easier to build?** The big ideas:
 
-It began with one of those ideas: if the compiler allocates registers in SSA, so that
+- **Write the microcode in C.** All of the core's [millicode](uisa/ucc.md) is compiled, and the compiler
+  can tell whether a routine fits in the registers before it ever runs.
+- **Write the mapping down as data.** One [specification](uisa/flows.md) says which internal operations (uops)
+  each 68k instruction becomes. The decode tables and a software model are generated from it.
+- **Prove the mapping.** The common instructions are [checked by a solver](formal-spec/pla.md) against Boyer and Yu's
+  formal model of the 68020.
+- **Let a solver look for better hardware.** [Sketching](finding-uops.md) helps work out which uops the core
+  should have, and which instructions can't be made any shorter.
+
+It began with the first of these: if the compiler allocates registers in SSA, so that
 ["fits without spilling" is a static check](uisa/ucc.md#the-idea-allocate-in-ssa-so-fits-without-spilling-is-a-static-check), can a high-level language be
 used to write the millicode for a machine with a complex ISA?
 
