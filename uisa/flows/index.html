@@ -950,7 +950,7 @@
 </tr>
 </tbody>
 </table>
-<p>PLA and sequencer flows average <strong>1.42 uops per 68k instruction</strong> (MOVEM counted as 5 registers).</p>
+<p>PLA and sequencer flows average <strong>1.39 uops per 68k instruction</strong> (MOVEM counted as 5 registers).</p>
 <table>
 <thead>
 <tr>
@@ -961,23 +961,23 @@
 <tbody>
 <tr>
 <td>1</td>
-<td>76.82</td>
+<td>76.86</td>
 </tr>
 <tr>
 <td>2</td>
-<td>11.87</td>
+<td>14.13</td>
 </tr>
 <tr>
 <td>3</td>
-<td>8.79</td>
+<td>6.66</td>
 </tr>
 <tr>
 <td>4</td>
-<td>0.17</td>
+<td>0.05</td>
 </tr>
 <tr>
 <td>5</td>
-<td>0.07</td>
+<td>0.03</td>
 </tr>
 <tr>
 <td>6+</td>
@@ -1134,8 +1134,8 @@
 <td><code>MOVE.B (d8,An,Xn),Dn</code></td>
 <td>1.45</td>
 <td>pla</td>
-<td>3</td>
-<td><code>sext16 x30, {xn@2}</code><br><code>sh2add x30, a0, x30</code><br><code>ld.8.f.gd d1, {d8@2}(x30)</code></td>
+<td>2</td>
+<td><code>sh2add.w x30, a0, {xn@2}</code><br><code>ld.8.f.gd d1, {d8@2}(x30)</code></td>
 </tr>
 <tr>
 <td><code>LINK.W An,#imm</code></td>
@@ -1315,7 +1315,7 @@
 </tbody>
 </table>
 <hr />
-<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/61207e0">dsheffie/uisa</a> 61207e0 (main).</em></p>
+<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/d06a2be">dsheffie/uisa</a> d06a2be (main).</em></p>
 
 
 

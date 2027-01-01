@@ -1278,12 +1278,12 @@ nearly twice the back end's longest path.</p>
 <tr>
 <td>Common instructions</td>
 <td>Decode into up to 4 uops</td>
-<td>A table for 62,446 opwords, and a second for the 637 that depend on the next word</td>
+<td>A table for 62,446 opwords, and a second for the 682 that depend on the next word</td>
 </tr>
 <tr>
 <td>Uncommon ones</td>
 <td>"A sequential decoder", a sentence</td>
-<td>Five engines, 60,100 LUTs</td>
+<td>Five engines, 42,600 LUTs</td>
 </tr>
 <tr>
 <td><code>MOVEM</code></td>
@@ -1393,9 +1393,9 @@ CoreMark per MHz least of all. But it was written without ever meeting the FPGA
 tools or an operating system. Where our core has tried the same things:</p>
 <ul>
 <li><strong>Clock.</strong> The plan calls 125 MHz likely. Our core is narrower, and test routes
-  for a smaller FPGA reach 104 to 109 MHz.</li>
+  for a smaller FPGA reach 104 to 115 MHz.</li>
 <li><strong>Size.</strong> Our first complete front end was 630,000 LUTs. Today it is
-  112,000, still more than the plan allows for its whole core. Ours handles far more
+  91,000, still more than the plan allows for its whole core. Ours handles far more
   of the 68k, but the plan decodes twice as much a cycle.</li>
 <li><strong>A second ALU.</strong> The plan has two from the start. We built a second and turned it
   off, because of <a href="#uops-that-fit-the-banks">its write port</a>. The plan gives each ALU a

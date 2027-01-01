@@ -1042,7 +1042,8 @@ multiplier is not where a flow goes wrong, so the proofs abstract it:</p>
   the unmodified definitions run concretely (MULU/MULS/DIVU/DIVS.W only).</li>
 <li><strong>Both sides</strong> (<code>prove_pla.cc</code>, <code>abs_op</code>): a multiply of two k-bit
   sign- (or zero-) extended operands (k = 16, 32) becomes an uninterpreted
-  <code>mulk{s,u}</code>, commutative by argument order; a 32-bit dividend by a 16- or
+  <code>mulk{s,u}</code>, commutative by argument order, its low half one function for both
+  signs (<code>PROVE_ABSCONST=1</code> takes a constant operand too: MULx.L #imm); a 32-bit dividend by a 16- or
   32-bit divisor becomes <code>div32_k{s,u}</code> / <code>rem32_k{s,u}</code>, with SMT-LIB's zero
   divisor result written out. Each operand's extension is first proved as a
   lemma, so the replacement is exact; multiplies and divides by a constant are
@@ -1112,7 +1113,7 @@ z3 and Bitwuzla itself, at the versions pinned in <code>../solvers/CMakeLists.tx
 not used.</p>
 <p>See <a href="../examples/">../EXAMPLES.md</a> for worked examples.</p>
 <hr />
-<p><em>Pulled from <a href="https://github.com/dsheffie/m68k-formal-spec/tree/1e36c4a">dsheffie/m68k-formal-spec</a> 1e36c4a.</em></p>
+<p><em>Pulled from <a href="https://github.com/dsheffie/m68k-formal-spec/tree/4c37720">dsheffie/m68k-formal-spec</a> 4c37720.</em></p>
 
 
 

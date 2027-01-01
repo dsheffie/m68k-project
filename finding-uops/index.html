@@ -501,6 +501,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-the-search-missed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the search missed
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What the search missed">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#an-obvious-uop-found-by-inspection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An obvious uop, found by inspection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bugs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bugs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-the-search-cant-tell-you" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1148,6 +1187,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-the-search-missed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the search missed
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What the search missed">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#an-obvious-uop-found-by-inspection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An obvious uop, found by inspection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bugs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bugs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-the-search-cant-tell-you" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1746,6 +1824,67 @@ encoding. The proofs cover the uops, not the hardware that runs them. For that, 
 core runs its test suites beside a software model that checks every instruction.
 We needed both. The first version of the <code>UNLK</code> change also altered
 <code>JSR (d8,A7,Xn)</code>. Every <code>UNLK</code> proof passed, and a test of that <code>JSR</code> failed.</p>
+<h2 id="what-the-search-missed">What the search missed<a class="headerlink" href="#what-the-search-missed" title="Permanent link">&para;</a></h2>
+<p>This has not been a smooth process. There were many bugs along the way, and some
+straightforward optimizations were only found by a person reading the output.</p>
+<h3 id="an-obvious-uop-found-by-inspection">An obvious uop, found by inspection<a class="headerlink" href="#an-obvious-uop-found-by-inspection" title="Permanent link">&para;</a></h3>
+<p><code>addq.w #1,4(a1,d0.w*2)</code> used to sign-extend <code>d0</code> in one uop, then shift and add in the next.
+The author read that in <a href="../front-end/#a-worked-example">our own example</a> and asked why one uop didn't
+do both. The adder could, and our tools had even found it. They just ranked it low.</p>
+<p>They only counted uops, and one uop fewer didn't look like much. But it took the instruction
+from five uops to four, and four is what the fast decode path takes. That matters more than the uop.</p>
+<p>So the ranking changed, with two rules from the author:</p>
+<ul>
+<li><strong>Getting an instruction onto the fast path always wins.</strong> The uop count only breaks ties.</li>
+<li><strong>Look at every uop that has one source and whose result has one reader.</strong> Can the reader do its job too?</li>
+</ul>
+<p>The second rule is a few lines of code. Weighted by how often each instruction runs, it put this
+pair first, and it put second the one that kept <code>switch</code> tables off the fast path.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">Off the fast path, before</th>
+<th style="text-align: right;">After</th>
+<th style="text-align: right;">Cycles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CoreMark</td>
+<td style="text-align: right;">0.4%</td>
+<td style="text-align: right;">under 0.1%</td>
+<td style="text-align: right;">-0.5%</td>
+</tr>
+<tr>
+<td>Mac OS, three runs</td>
+<td style="text-align: right;">5.1%, 1.1%, 1.7%</td>
+<td style="text-align: right;">0.03%, 0.3%, 0.6%</td>
+<td style="text-align: right;">-4.4%, -0.1%, -3.3%</td>
+</tr>
+<tr>
+<td>Linux, an FPU test</td>
+<td style="text-align: right;">4.4%</td>
+<td style="text-align: right;">0.4%</td>
+<td style="text-align: right;">-4.0%</td>
+</tr>
+</tbody>
+</table>
+<p>The first two columns count instructions that go to <code>low68k</code>, the main slow-path engine. The Linux gain
+comes from another gap, the first bug below.</p>
+<h3 id="bugs">Bugs<a class="headerlink" href="#bugs" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Fast-path entries that were never used.</strong> The 32-bit forms of <code>MULU.L</code> and <code>MULS.L</code> had their
+  table entries, but a condition in the decoder never let them through. Every test passed, because
+  the slow path gave the right answers. Only counting which path each instruction took showed it.</li>
+<li><strong>A proof that passed and a core that didn't.</strong> The one-uop <code>UNLK</code> was proved, and the same change
+  broke <code>JSR (d8,A7,Xn)</code>. A test caught it.</li>
+<li><strong>A uop that wasn't there.</strong> The one-uop push for calls was still being split in two on the fast path.</li>
+<li><strong>Counting the wrong thing.</strong> Our first figures for how common these indexes are counted cycles, not instructions.</li>
+</ul>
+<p>None of these was a mistake in a proof. They were in what surrounds the proofs: the decoder, the
+ranking and the measurements. A proof says a uop is correct. It doesn't say that it's used, or that
+a better one wasn't overlooked.</p>
 <h2 id="what-the-search-cant-tell-you">What the search can't tell you<a class="headerlink" href="#what-the-search-cant-tell-you" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Time.</strong> It knows what fits the ports, not how long the wires are. Doing arithmetic on
@@ -1755,13 +1894,14 @@ We needed both. The first version of the <code>UNLK</code> change also altered
 </ul>
 <h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
 <ul>
-<li>A. V. Aho and S. C. Johnson, "Optimal Code Generation for Expression Trees", <em>Journal of
-  the ACM</em>, 1976.</li>
-<li>H. Massalin, "Superoptimizer: A Look at the Smallest Program", <em>ASPLOS</em>, 1987.</li>
-<li>K. Atasu, L. Pozzi and P. Ienne, "Automatic Application-Specific Instruction-Set Extensions
-  under Microarchitectural Constraints", <em>DAC</em>, 2003.</li>
-<li>A. Solar-Lezama, L. Tancau, R. Bodik, S. Seshia and V. Saraswat, "Combinatorial Sketching for
-  Finite Programs", <em>ASPLOS</em>, 2006.</li>
+<li>A. V. Aho and S. C. Johnson, "<a href="https://doi.org/10.1145/321958.321970">Optimal Code Generation for Expression
+  Trees</a>", <em>Journal of the ACM</em>, 1976.</li>
+<li>H. Massalin, "<a href="https://doi.org/10.1145/36206.36194">Superoptimizer: A Look at the Smallest
+  Program</a>", <em>ASPLOS</em>, 1987.</li>
+<li>K. Atasu, L. Pozzi and P. Ienne, "<a href="https://doi.org/10.1145/775832.775897">Automatic Application-Specific Instruction-Set Extensions
+  under Microarchitectural Constraints</a>", <em>DAC</em>, 2003.</li>
+<li>A. Solar-Lezama, L. Tancau, R. Bodik, S. Seshia and V. Saraswat, "<a href="https://doi.org/10.1145/1168857.1168907">Combinatorial Sketching for
+  Finite Programs</a>", <em>ASPLOS</em>, 2006.</li>
 <li>A. Becker, D. Novo and P. Ienne, "<a href="https://www.epfl.ch/labs/lap/wp-content/uploads/2018/05/BeckerMar14_SketchilogSketchingCombinationalCircuits_DATE14.pdf">SKETCHILOG: Sketching Combinational
   Circuits</a>",
   <em>DATE</em>, 2014.</li>

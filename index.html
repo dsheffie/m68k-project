@@ -1118,6 +1118,12 @@ in the instructions themselves, so that is where the tools go:</p>
 <p>An instruction that becomes millicode is a program, so it can be <a href="uisa/ucc/">compiled</a>, run
 in a simulator and tested like one. The common instructions are short uop sequences from the
 specification, which can be <a href="formal-spec/pla/">proved correct</a> one at a time.</p>
+<p>The best example is how we look for better uops. We draw what one uop can do as a circuit, leave
+its control bits blank, and let a solver fill them in until the circuit does exactly what a 68k
+instruction does. That is <a href="finding-uops/">sketching</a>, which also started at Berkeley, as Armando
+Solar-Lezama's work on <a href="https://doi.org/10.1145/1168857.1168907">program synthesis</a>. So one Berkeley idea is doing the work inside another. It
+proved 237 of 246 common instruction forms to be as short as our model of the hardware allows, and
+found a uop we had missed. (The closest work on hardware is SKETCHILOG, from EPFL.)</p>
 <p>What makes this possible is the mapping from 68k instructions to uops. It's written down as
 data, both sides have a precise meaning, and each entry can be proved,
 <a href="finding-uops/">searched for</a> or compiled on its own. The design space is huge, and it can be
@@ -1257,7 +1263,7 @@ has not run yet.</p>
 <tbody>
 <tr>
 <td>Clock</td>
-<td>100 MHz on the F2 card; test routes for a smaller FPGA reach 104 to 112 MHz</td>
+<td>100 MHz on the F2 card; test routes for a smaller FPGA reach 104 to 115 MHz</td>
 </tr>
 <tr>
 <td>Pipeline</td>
@@ -1289,11 +1295,11 @@ has not run yet.</p>
 </tr>
 <tr>
 <td>Core size</td>
-<td>142,000 LUTs, 50,000 flip-flops, 267 36 Kb block RAMs, 4 UltraRAMs, 26 DSPs</td>
+<td>141,000 LUTs, 50,000 flip-flops, 264 36 Kb block RAMs, 4 UltraRAMs, 26 DSPs</td>
 </tr>
 <tr>
 <td>of which <a href="front-end/">the front end</a></td>
-<td>94,000 LUTs</td>
+<td>91,000 LUTs</td>
 </tr>
 </tbody>
 </table>
