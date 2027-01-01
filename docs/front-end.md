@@ -282,7 +282,7 @@ A ROM lookup by opword picks the route:
 
 - **The fast path** takes 62,446 of the 65,536 opwords when the instruction is at
   most four uops. The instruction waits in the raw queue as it is; decode reads
-  its rows and fills in registers and immediates.
+  its [rows](#what-a-row-is) from a table and fills in registers and immediates.
 - **The slow-path engines** take what does not fit that: more than four uops,
   indirect addressing through memory, register lists. Each builds uops its own way
   and puts them in the same queue.
@@ -291,6 +291,156 @@ A ROM lookup by opword picks the route:
 
 For 682 of the opwords the opword isn't enough: the next word picks among several
 quite different operations. Those need a second lookup, with 2,741 variants.
+
+#### What a row is
+
+The fast path and two of the engines, `low68k` and `lw68k`, get their uops from tables in
+ROM. A **row** is one line of a table, and describes one uop. An instruction's rows are next
+to each other, in the order the uops run, so the lookup only has to say which row is first
+and how many there are.
+
+A row isn't a finished uop. It is a form with blanks:
+
+- **the operation**, such as "load a byte",
+- **the registers**, each either a fixed one or "the number in these bits of the instruction",
+- **the immediate**, either a constant or "the one in this word of the instruction".
+
+That is why the tables can be small: `add.l d0,d1` and `add.l d5,d2` use the same row, with
+different numbers filled in. Filling in the blanks is most of what an engine does, and
+`low68k` does it for up to six rows at once:
+
+<figure class="fe-fig" markdown="0">
+<svg viewBox="0 0 1000 452" role="img" aria-labelledby="fe7-t fe7-d" xmlns="http://www.w3.org/2000/svg">
+<title id="fe7-t">Six rows of the table, read together</title>
+<desc id="fe7-d">The instruction's three words, the six table rows 1438 to 1443 that describe it, each from a different memory bank, and the six uops they become.</desc>
+<rect class="box" x="290" y="8" width="135" height="44" rx="4"/>
+<text class="t" x="357.5" y="27">eff1</text>
+<text class="s" x="357.5" y="44">bfins, (d8,a1,xn)</text>
+<rect class="box" x="435" y="8" width="135" height="44" rx="4"/>
+<text class="t" x="502.5" y="27">10c5</text>
+<text class="s" x="502.5" y="44">d1, {3:5}</text>
+<rect class="box" x="580" y="8" width="135" height="44" rx="4"/>
+<text class="t" x="647.5" y="27">2c08</text>
+<text class="s" x="647.5" y="44">d2.l*4, 8</text>
+<text class="r" x="280" y="27">bfins d1,8(a1,d2.l*4){3:5}</text>
+<text class="s r" x="280" y="44">its three words</text>
+<path class="wire" d="M357 52 V78" />
+<text class="s l" x="366" y="70">the first two words pick the first row, 1438, and how many, 6</text>
+<text class="s" x="66" y="102">bank</text>
+<text class="s" x="121" y="102">row</text>
+<text class="s" x="197" y="102">operation</text>
+<text class="s" x="287" y="102">writes</text>
+<text class="s" x="377" y="102">reads</text>
+<text class="s" x="487" y="102">immediate</text>
+<text class="s" x="655" y="102">filled in from the instruction</text>
+<text class="s" x="873" y="102">uop</text>
+<rect class="box slow" x="44" y="112" width="44" height="34" rx="4"/>
+<text class="t" x="66" y="134">6</text>
+<rect class="box" x="92" y="112" width="464" height="34" rx="4"/>
+<path class="bus" d="M150 112 V146"/>
+<path class="bus" d="M245 112 V146"/>
+<path class="bus" d="M330 112 V146"/>
+<path class="bus" d="M425 112 V146"/>
+<text class="" x="121" y="134">1438</text>
+<text class="t" x="197" y="134">index</text>
+<text class="" x="287" y="134">x30</text>
+<text class="" x="377" y="134">1st word: An</text>
+<text class="" x="490" y="134">3rd word</text>
+<path class="wire" d="M556 129 H776" />
+<text class="s" x="664" y="123">a1, 1st word; d2.l*4, 3rd word</text>
+<rect class="box" x="780" y="112" width="190" height="34" rx="4"/>
+<text class="" x="875" y="134">sh2add x30, a1, d2</text>
+<rect class="box slow" x="44" y="158" width="44" height="34" rx="4"/>
+<text class="t" x="66" y="180">7</text>
+<rect class="box" x="92" y="158" width="464" height="34" rx="4"/>
+<path class="bus" d="M150 158 V192"/>
+<path class="bus" d="M245 158 V192"/>
+<path class="bus" d="M330 158 V192"/>
+<path class="bus" d="M425 158 V192"/>
+<text class="" x="121" y="180">1439</text>
+<text class="t" x="197" y="180">ld.8u.gd</text>
+<text class="" x="287" y="180">x28</text>
+<text class="" x="377" y="180">x30</text>
+<text class="" x="490" y="180">3rd word: d8</text>
+<path class="wire" d="M556 175 H776" />
+<text class="s" x="664" y="169">8, from the 3rd word</text>
+<rect class="box" x="780" y="158" width="190" height="34" rx="4"/>
+<text class="" x="875" y="180">ld.8u.gd x28, 8(x30)</text>
+<rect class="box slow" x="44" y="204" width="44" height="34" rx="4"/>
+<text class="t" x="66" y="226">0</text>
+<rect class="box" x="92" y="204" width="464" height="34" rx="4"/>
+<path class="bus" d="M150 204 V238"/>
+<path class="bus" d="M245 204 V238"/>
+<path class="bus" d="M330 204 V238"/>
+<path class="bus" d="M425 204 V238"/>
+<text class="" x="121" y="226">1440</text>
+<text class="t" x="197" y="226">bfextsi</text>
+<text class="" x="287" y="226">x29</text>
+<text class="" x="377" y="226">2nd word: Dn</text>
+<text class="" x="490" y="226">2nd word: field</text>
+<path class="wire" d="M556 221 H776" />
+<text class="s" x="664" y="215">d1 and {3:5}, from the 2nd word</text>
+<rect class="box" x="780" y="204" width="190" height="34" rx="4"/>
+<text class="" x="875" y="226">bfextsi x29, d1, 0, 5</text>
+<rect class="box slow" x="44" y="250" width="44" height="34" rx="4"/>
+<text class="t" x="66" y="272">1</text>
+<rect class="box" x="92" y="250" width="464" height="34" rx="4"/>
+<path class="bus" d="M150 250 V284"/>
+<path class="bus" d="M245 250 V284"/>
+<path class="bus" d="M330 250 V284"/>
+<path class="bus" d="M425 250 V284"/>
+<text class="" x="121" y="272">1441</text>
+<text class="t" x="197" y="272">mov.32</text>
+<text class="" x="287" y="272">flags</text>
+<text class="" x="377" y="272">x29</text>
+<text class="" x="490" y="272"></text>
+<path class="wire" d="M556 267 H776" />
+<text class="s" x="664" y="261">nothing: a fixed row</text>
+<rect class="box" x="780" y="250" width="190" height="34" rx="4"/>
+<text class="" x="875" y="272">mov.32 x0, x29</text>
+<rect class="box slow" x="44" y="296" width="44" height="34" rx="4"/>
+<text class="t" x="66" y="318">2</text>
+<rect class="box" x="92" y="296" width="464" height="34" rx="4"/>
+<path class="bus" d="M150 296 V330"/>
+<path class="bus" d="M245 296 V330"/>
+<path class="bus" d="M330 296 V330"/>
+<path class="bus" d="M425 296 V330"/>
+<text class="" x="121" y="318">1442</text>
+<text class="t" x="197" y="318">bfinsi</text>
+<text class="" x="287" y="318">x28, read too</text>
+<text class="" x="377" y="318">2nd word: Dn</text>
+<text class="" x="490" y="318">2nd word: field</text>
+<path class="wire" d="M556 313 H776" />
+<text class="s" x="664" y="307">d1 and {3:5}, from the 2nd word</text>
+<rect class="box" x="780" y="296" width="190" height="34" rx="4"/>
+<text class="" x="875" y="318">bfinsi x28, d1, 0, 5</text>
+<rect class="box slow" x="44" y="342" width="44" height="34" rx="4"/>
+<text class="t" x="66" y="364">3</text>
+<rect class="box" x="92" y="342" width="464" height="34" rx="4"/>
+<path class="bus" d="M150 342 V376"/>
+<path class="bus" d="M245 342 V376"/>
+<path class="bus" d="M330 342 V376"/>
+<path class="bus" d="M425 342 V376"/>
+<text class="" x="121" y="364">1443</text>
+<text class="t" x="197" y="364">st.8.gd</text>
+<text class="" x="287" y="364">memory</text>
+<text class="" x="377" y="364">x28, x30</text>
+<text class="" x="490" y="364">3rd word: d8</text>
+<path class="wire" d="M556 359 H776" />
+<text class="s" x="664" y="353">8, from the 3rd word</text>
+<rect class="box" x="780" y="342" width="190" height="34" rx="4"/>
+<text class="" x="875" y="364">st.8.gd x28, 8(x30)</text>
+<path class="bus" d="M36 112 H28 V376 H36"/>
+<text class="s l" x="40" y="414">Banks 4 and 5 sit this one out. Row n is always in bank n mod 8, so any six rows that follow each other are in six different</text>
+<text class="s l" x="40" y="432">banks, and each bank needs to read only one of them.</text>
+</svg>
+<figcaption>What "reads six rows together" means, for <code>bfins d1,8(a1,d2.l*4){3:5}</code>, which puts the low 5 bits of <code>d1</code> into a byte in memory. The rows are the real ones; an index row has no operation of its own, because the index word decides which add it becomes.</figcaption>
+</figure>
+
+`lw68k` does the same job with one row at a time. It is slower, but it needs one
+copy of the logic between the row and the uop, where `low68k` has six.
+
+#### The engines
 
 Each engine exists because of one kind of awkward instruction:
 
@@ -616,9 +766,9 @@ and each extra read port is another copy. Asking for more than that turns a memo
 flip-flops and wide muxes. So the front end is shaped by how many things it reads and
 writes at once:
 
-- `low68k` reads six rows of its table together. As one memory with six read ports,
-  the tables took 17,100 LUTs. Split into eight banks, so that six rows in a row are always
-  in six different ones, they moved to block RAM, and `low68k` went from 28,900 LUTs to
+- `low68k` reads [six rows of its table](#what-a-row-is) together. As one memory with six read
+  ports, the tables took 17,100 LUTs. Split into eight banks, so that six neighboring rows are
+  always in six different ones, they moved to block RAM, and `low68k` went from 28,900 LUTs to
   10,100.
 - Decode used to send the core four uops a cycle. The core renames two, so the other
   two only filled the queue sooner. Sending two saved 11,600 LUTs across the core, and
