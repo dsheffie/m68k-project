@@ -1273,6 +1273,10 @@ different question:</p>
 <p>for the data path we already have, which uops should exist?</p>
 </blockquote>
 <p>This page is about how the search works, what it found, and what it can't tell you.</p>
+<p>The matching and the proofs rest on Robert Boyer and Yuan Yu's <a href="../formal-spec/background/">formal model of the
+MC68020</a>, written at UT Austin around 1992 to prove compiled 68k programs
+correct. We translated it for a modern solver. When this page says "the specification", it
+means their model.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The new uops described here run in the simulated core. They aren't on the FPGA yet.</p>
@@ -1828,9 +1832,27 @@ We needed both. The first version of the <code>UNLK</code> change also altered
 <p>This has not been a smooth process. There were many bugs along the way, and some
 straightforward optimizations were only found by a person reading the output.</p>
 <h3 id="an-obvious-uop-found-by-inspection">An obvious uop, found by inspection<a class="headerlink" href="#an-obvious-uop-found-by-inspection" title="Permanent link">&para;</a></h3>
-<p><code>addq.w #1,4(a1,d0.w*2)</code> used to sign-extend <code>d0</code> in one uop, then shift and add in the next.
-The author read that in <a href="../front-end/#a-worked-example">our own example</a> and asked why one uop didn't
-do both. The adder could, and our tools had even found it. They just ranked it low.</p>
+<p><code>addq.w #1,4(a1,d0.w*2)</code> used to start with two uops for its address:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Uops for the address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Then</td>
+<td><code>sext16 x31, d0</code><br><code>sh1add x31, a1, x31</code></td>
+</tr>
+<tr>
+<td>Now</td>
+<td><code>sh1add.w x31, a1, d0</code></td>
+</tr>
+</tbody>
+</table>
+<p>The author saw the first version in an earlier edition of <a href="../front-end/#a-worked-example">our worked example</a> and
+asked why one uop didn't do both. The adder could, and our tools had even found it. They just ranked it low.</p>
 <p>They only counted uops, and one uop fewer didn't look like much. But it took the instruction
 from five uops to four, and four is what the fast decode path takes. That matters more than the uop.</p>
 <p>So the ranking changed, with two rules from the author:</p>
@@ -1896,6 +1918,9 @@ a better one wasn't overlooked.</p>
 <ul>
 <li>A. V. Aho and S. C. Johnson, "<a href="https://doi.org/10.1145/321958.321970">Optimal Code Generation for Expression
   Trees</a>", <em>Journal of the ACM</em>, 1976.</li>
+<li>R. S. Boyer and Y. Yu, "<a href="https://doi.org/10.1145/227595.227603">Automated Proofs of Object Code for a Widely Used
+  Microprocessor</a>", <em>Journal of the ACM</em>, 1996. The
+  specification itself is in their <a href="https://www.cs.utexas.edu/ftp/techreports/tr92-04.pdf">1992 report</a>.</li>
 <li>H. Massalin, "<a href="https://doi.org/10.1145/36206.36194">Superoptimizer: A Look at the Smallest
   Program</a>", <em>ASPLOS</em>, 1987.</li>
 <li>K. Atasu, L. Pozzi and P. Ienne, "<a href="https://doi.org/10.1145/775832.775897">Automatic Application-Specific Instruction-Set Extensions
