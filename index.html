@@ -1228,23 +1228,24 @@ code):</p>
 <tbody>
 <tr>
 <td>CoreMark, <code>-O3</code></td>
-<td style="text-align: right;">2.46</td>
-<td style="text-align: right;">246</td>
+<td style="text-align: right;">2.55</td>
+<td style="text-align: right;">255</td>
 </tr>
 <tr>
 <td>CoreMark, <code>-O2</code></td>
-<td style="text-align: right;">2.44</td>
-<td style="text-align: right;">244</td>
+<td style="text-align: right;">2.51</td>
+<td style="text-align: right;">251</td>
 </tr>
 <tr>
 <td>Dhrystone 2.1, <code>-O2</code></td>
-<td style="text-align: right;">0.87 DMIPS</td>
-<td style="text-align: right;">87 DMIPS</td>
+<td style="text-align: right;">0.91 DMIPS</td>
+<td style="text-align: right;">91 DMIPS</td>
 </tr>
 </tbody>
 </table>
 <p>The simulated CoreMark runs are a few iterations long, not the ten seconds its
-rules ask for.</p>
+rules ask for. They include the <a href="finding-uops/">newest uops</a>, which the FPGA card
+has not run yet.</p>
 <h2 id="the-design-in-numbers">The design in numbers<a class="headerlink" href="#the-design-in-numbers" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1256,7 +1257,7 @@ rules ask for.</p>
 <tbody>
 <tr>
 <td>Clock</td>
-<td>100 MHz on the F2 card; test routes for a smaller FPGA reach 104 to 109 MHz</td>
+<td>100 MHz on the F2 card; test routes for a smaller FPGA reach 104 to 112 MHz</td>
 </tr>
 <tr>
 <td>Pipeline</td>
@@ -1288,16 +1289,16 @@ rules ask for.</p>
 </tr>
 <tr>
 <td>Core size</td>
-<td>165,000 LUTs, 52,000 flip-flops, 311 36 Kb block RAMs, 4 UltraRAMs, 26 DSPs</td>
+<td>142,000 LUTs, 50,000 flip-flops, 267 36 Kb block RAMs, 4 UltraRAMs, 26 DSPs</td>
 </tr>
 <tr>
 <td>of which <a href="front-end/">the front end</a></td>
-<td>112,000 LUTs</td>
+<td>94,000 LUTs</td>
 </tr>
 </tbody>
 </table>
-<p>Sizes are for the core and its caches, placed and routed for a Zynq UltraScale+
-ZU7EV. <a href="core/">The core</a> has the block diagram.</p>
+<p>Sizes are for the core and its caches with a 256 KB L2, placed and routed for a
+Zynq UltraScale+ ZU7EV. <a href="core/">The core</a> has the block diagram.</p>
 <h2 id="the-pieces">The pieces<a class="headerlink" href="#the-pieces" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

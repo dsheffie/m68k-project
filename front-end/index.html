@@ -1276,7 +1276,7 @@
 
 <h1 id="the-front-end">The front end<a class="headerlink" href="#the-front-end" title="Permanent link">&para;</a></h1>
 <p>The front end turns 68k code into uops for <a href="../core/">the core</a>. It is two thirds
-of the core: 112,000 of its 165,000 LUTs. The whole back end, the FPU, the data
+of the core: 94,000 of its 142,000 LUTs. The whole back end, the FPU, the data
 cache and the L2 fit in the other third.</p>
 <p>It is also where most of the difficulty is. The back end sees simple uops and
 does not know what a 68k is. Everything awkward about the 68k has to be dealt with
@@ -1302,7 +1302,7 @@ on how to build one.</p>
 <div class="admonition note">
 <p class="admonition-title">Work in progress</p>
 <p>The structure and sizes below are the design as it is today. The
-<a href="#making-it-smaller">improvements</a> are planned or tried out, not finished.</p>
+<a href="#making-it-smaller">improvements</a> are partly done.</p>
 </div>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <figure class="fe-fig" markdown="0">
@@ -1517,7 +1517,7 @@ one table lookup a cycle.</p>
 <figcaption>All eight slots are sized at once, before anyone knows which ones start an instruction. Entries for extension words are computed too, and never looked at.</figcaption>
 </figure>
 
-<p>It sounds expensive, but it isn't: the table and its loop are 4,500 LUTs, 4% of
+<p>It sounds expensive, but it isn't: the table and its loop are 4,400 LUTs on their own, 5% of
 the front end. Uops are made only for the one instruction the pointer picks.</p>
 <p>The opword gives most lengths, but not all of them:</p>
 <ul>
@@ -1734,7 +1734,7 @@ five uops, one more than the fast path takes, so it goes to <code>low68k</code>:
 <td style="text-align: right;">3</td>
 <td><code>move.l 8(a2,d2.l*4),d3</code></td>
 <td>fast</td>
-<td><code>sh2add x30, a2, d2</code><br><code>ld.32.f.gd d3, 8(x30)</code></td>
+<td><code>ld.32.f.gd d3, 8(a2 + d2*4)</code></td>
 </tr>
 <tr>
 <td style="text-align: right;">4</td>
@@ -1752,7 +1752,7 @@ five uops, one more than the fast path takes, so it goes to <code>low68k</code>:
 <td style="text-align: right;">6</td>
 <td><code>move.l (a2,d2.l*4),(a3)+</code></td>
 <td>fast</td>
-<td><code>sh2add x30, a2, d2</code><br><code>ld.32.f.gd x28, 0(x30)</code><br><code>st.32.post.gd x28, 4(a3)</code></td>
+<td><code>ld.32.f.gd x28, 0(a2 + d2*4)</code><br><code>st.32.post.gd x28, 4(a3)</code></td>
 </tr>
 <tr>
 <td style="text-align: right;">7</td>
@@ -1768,13 +1768,14 @@ five uops, one more than the fast path takes, so it goes to <code>low68k</code>:
 </tr>
 </tbody>
 </table>
-<p><code>x28</code> to <code>x31</code> are temporaries 68k code can't see. Two details save uops:</p>
+<p><code>x28</code> to <code>x31</code> are temporaries 68k code can't see. Three details save uops:</p>
 <ul>
 <li>The <code>(a0)+</code> update rides on the load instead of being an add of its own.</li>
+<li>A load adds its index itself, so numbers 3 and 6 need no shift or add.</li>
 <li>A <code>.l</code> index needs no sign extension. The <code>.w</code> index in number 4 does, and that
   is its fifth uop.</li>
 </ul>
-<p><strong>4. Hand over.</strong> That is 8 instructions and 15 uops, and the best a pass can do
+<p><strong>4. Hand over.</strong> That is 8 instructions and 13 uops, and the best a pass can do
 here is 15 cycles:</p>
 <figure class="fe-fig" markdown="0">
 <svg viewBox="0 0 1000 284" role="img" aria-labelledby="fe6-t fe6-d" xmlns="http://www.w3.org/2000/svg">
@@ -1834,7 +1835,7 @@ here is 15 cycles:</p>
 <li><strong>Cycle 14 to the next pass:</strong> the <code>bne</code> leaves in cycle 14 and number 1 of the
   next pass right behind it. A correctly predicted branch costs nothing.</li>
 </ul>
-<p>Passes that miss the data cache take 22 or 28 cycles: the back end fills up, and
+<p>Passes that miss the data cache take 18 to 29 cycles: the back end fills up, and
 the front end waits.</p>
 <p>One instruction in eight took the slow path, and it cost six of the 15 cycles.</p>
 <h2 id="what-we-changed-from-wongs-design">What we changed from Wong's design<a class="headerlink" href="#what-we-changed-from-wongs-design" title="Permanent link">&para;</a></h2>
@@ -1970,48 +1971,43 @@ instructions in each line, so that two could be decoded a cycle. The second one 
 0.1% at most and the extra bits made the cache 75% bigger.</p>
 <h2 id="where-the-area-goes">Where the area goes<a class="headerlink" href="#where-the-area-goes" title="Permanent link">&para;</a></h2>
 <figure class="fe-fig" markdown="0">
-<svg viewBox="0 0 1000 332" role="img" aria-labelledby="fe3-t fe3-d" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 1000 306" role="img" aria-labelledby="fe3-t fe3-d" xmlns="http://www.w3.org/2000/svg">
 <title id="fe3-t">Front-end LUTs by block</title>
-<desc id="fe3-d">Horizontal bars: low68k 23,598, lf68k 15,966, lfe68k 10,754, lw68k 8,737, lx68k 1,016, fetch68k 20,926, Branch predictors 9,243, dec68k 5,578, ptr68k 4,494, Everything else 11,873</desc>
-<text class="t l" x="0" y="16">Slow-path engines: 60,100 LUTs</text>
-<g><title>low68k: 23,598 LUTs, less common instructions, all rows at once</title><text class="r" x="150" y="45">low68k</text>
-<rect class="bars" x="160" y="31" width="430.0" height="18" rx="3"/><text class="l" x="598" y="45">23,598 <tspan class="s" dx="8">less common instructions, all rows at once</tspan></text>
+<desc id="fe3-d">Horizontal bars: low68k 24,748, lw68k 7,373, lfe68k 5,951, lf68k 5,320, lx68k 1,374, fetch68k 22,628, dec68k, ptr68k 12,806, Branch predictors 3,728, Everything else 9,592</desc>
+<text class="t l" x="0" y="16">Slow-path engines: 44,800 LUTs</text>
+<g><title>low68k: 24,748 LUTs, less common instructions, all rows at once</title><text class="r" x="150" y="45">low68k</text>
+<rect class="bars" x="160" y="31" width="451.0" height="18" rx="3"/><text class="l" x="619.0" y="45">24,748 <tspan class="s" dx="8">less common instructions, all rows at once</tspan></text>
 </g>
-<g><title>lf68k: 15,966 LUTs, MOVEM</title><text class="r" x="150" y="71">lf68k</text>
-<rect class="bars" x="160" y="57" width="290.9" height="18" rx="3"/><text class="l" x="458.931" y="71">15,966 <tspan class="s" dx="8">MOVEM</tspan></text>
+<g><title>lw68k: 7,373 LUTs, longer flows, a row at a time</title><text class="r" x="150" y="71">lw68k</text>
+<rect class="bars" x="160" y="57" width="134.3" height="18" rx="3"/><text class="l" x="302.3" y="71">7,373 <tspan class="s" dx="8">longer flows, a row at a time</tspan></text>
 </g>
-<g><title>lfe68k: 10,754 LUTs, long and split flows</title><text class="r" x="150" y="97">lfe68k</text>
-<rect class="bars" x="160" y="83" width="196.0" height="18" rx="3"/><text class="l" x="363.958" y="97">10,754 <tspan class="s" dx="8">long and split flows</tspan></text>
+<g><title>lfe68k: 5,951 LUTs, long and split flows</title><text class="r" x="150" y="97">lfe68k</text>
+<rect class="bars" x="160" y="83" width="108.4" height="18" rx="3"/><text class="l" x="276.4" y="97">5,951 <tspan class="s" dx="8">long and split flows</tspan></text>
 </g>
-<g><title>lw68k: 8,737 LUTs, longer flows, a row at a time</title><text class="r" x="150" y="123">lw68k</text>
-<rect class="bars" x="160" y="109" width="159.2" height="18" rx="3"/><text class="l" x="327.205" y="123">8,737 <tspan class="s" dx="8">longer flows, a row at a time</tspan></text>
+<g><title>lf68k: 5,320 LUTs, MOVEM</title><text class="r" x="150" y="123">lf68k</text>
+<rect class="bars" x="160" y="109" width="96.9" height="18" rx="3"/><text class="l" x="264.9" y="123">5,320 <tspan class="s" dx="8">MOVEM</tspan></text>
 </g>
-<g><title>lx68k: 1,016 LUTs, FMOVEM, FMOVE.X stores</title><text class="r" x="150" y="149">lx68k</text>
-<rect class="bars" x="160" y="135" width="18.5" height="18" rx="3"/><text class="l" x="186.513" y="149">1,016 <tspan class="s" dx="8">FMOVEM, FMOVE.X stores</tspan></text>
+<g><title>lx68k: 1,374 LUTs, FMOVEM, FMOVE.X stores</title><text class="r" x="150" y="149">lx68k</text>
+<rect class="bars" x="160" y="135" width="25.0" height="18" rx="3"/><text class="l" x="193.0" y="149">1,374 <tspan class="s" dx="8">FMOVEM, FMOVE.X stores</tspan></text>
 </g>
-<text class="t l" x="0" y="182">The rest: 52,100 LUTs</text>
-<g><title>fetch68k: 20,926 LUTs, block queue, branch history</title><text class="r" x="150" y="211">fetch68k</text>
-<rect class="bar" x="160" y="197" width="381.3" height="18" rx="3"/><text class="l" x="549.311" y="211">20,926 <tspan class="s" dx="8">block queue, branch history</tspan></text>
+<text class="t l" x="0" y="182">The rest: 48,800 LUTs</text>
+<g><title>fetch68k: 22,628 LUTs, block queue, branch history</title><text class="r" x="150" y="211">fetch68k</text>
+<rect class="bar" x="160" y="197" width="412.3" height="18" rx="3"/><text class="l" x="580.3" y="211">22,628 <tspan class="s" dx="8">block queue, branch history</tspan></text>
 </g>
-<g><title>Branch predictors: 9,243 LUTs, one for 68k code, one for millicode</title><text class="r" x="150" y="237">Branch predictors</text>
-<rect class="bar" x="160" y="223" width="168.4" height="18" rx="3"/><text class="l" x="336.425" y="237">9,243 <tspan class="s" dx="8">one for 68k code, one for millicode</tspan></text>
+<g><title>dec68k, ptr68k: 12,806 LUTs, raw queue and decode; length table and pointer loop</title><text class="r" x="150" y="237">dec68k, ptr68k</text>
+<rect class="bar" x="160" y="223" width="233.3" height="18" rx="3"/><text class="l" x="401.3" y="237">12,806 <tspan class="s" dx="8">raw queue and decode; length table and pointer loop</tspan></text>
 </g>
-<g><title>dec68k: 5,578 LUTs, raw queue and decode</title><text class="r" x="150" y="263">dec68k</text>
-<rect class="bar" x="160" y="249" width="101.6" height="18" rx="3"/><text class="l" x="269.642" y="263">5,578 <tspan class="s" dx="8">raw queue and decode</tspan></text>
+<g><title>Branch predictors: 3,728 LUTs, one for 68k code, one for millicode</title><text class="r" x="150" y="263">Branch predictors</text>
+<rect class="bar" x="160" y="249" width="67.9" height="18" rx="3"/><text class="l" x="235.9" y="263">3,728 <tspan class="s" dx="8">one for 68k code, one for millicode</tspan></text>
 </g>
-<g><title>ptr68k: 4,494 LUTs, length table and pointer loop</title><text class="r" x="150" y="289">ptr68k</text>
-<rect class="bar" x="160" y="275" width="81.9" height="18" rx="3"/><text class="l" x="249.889" y="289">4,494 <tspan class="s" dx="8">length table and pointer loop</tspan></text>
-</g>
-<g><title>Everything else: 11,873 LUTs, caches, ATC, exceptions, control</title><text class="r" x="150" y="315">Everything else</text>
-<rect class="bar" x="160" y="301" width="216.3" height="18" rx="3"/><text class="l" x="384.348" y="315">11,873 <tspan class="s" dx="8">caches, ATC, exceptions, control</tspan></text>
+<g><title>Everything else: 9,592 LUTs, caches, ATC, exceptions, control</title><text class="r" x="150" y="289">Everything else</text>
+<rect class="bar" x="160" y="275" width="174.8" height="18" rx="3"/><text class="l" x="342.8" y="289">9,592 <tspan class="s" dx="8">caches, ATC, exceptions, control</tspan></text>
 </g>
 </svg>
-<figcaption>LUTs by block, in the whole design placed and routed for a Zynq UltraScale+ ZU7EV. 112,185 in all.</figcaption>
+<figcaption>LUTs by block, in the whole design placed and routed for a Zynq UltraScale+ ZU7EV. 93,520 in all. The tools move some logic from one block to the next, so the smaller numbers are approximate.</figcaption>
 </figure>
 
-<p>The slow path is more than half of the front end, and more than ten times the
-size of the decoder that handles most instructions.</p>
-<p>And it is used for little of the code. This is the route taken by the
+<p>The slow path is almost half of the front end, and little of the code uses it. This is the route taken by the
 instructions that are not millicode, counted in simulation of the RTL:</p>
 <table>
 <thead>
@@ -2025,27 +2021,27 @@ instructions that are not millicode, counted in simulation of the RTL:</p>
 <tbody>
 <tr>
 <td>Fast path</td>
-<td style="text-align: right;">99.5%</td>
-<td style="text-align: right;">95.9%</td>
-<td style="text-align: right;">94.9%</td>
+<td style="text-align: right;">99.6%</td>
+<td style="text-align: right;">96.3%</td>
+<td style="text-align: right;">94.8%</td>
 </tr>
 <tr>
 <td><code>low68k</code></td>
 <td style="text-align: right;">0.4%</td>
-<td style="text-align: right;">3.3%</td>
-<td style="text-align: right;">3.3%</td>
+<td style="text-align: right;">3.0%</td>
+<td style="text-align: right;">4.4%</td>
 </tr>
 <tr>
 <td><code>lf68k</code></td>
 <td style="text-align: right;">0.1%</td>
-<td style="text-align: right;">0.7%</td>
+<td style="text-align: right;">0.8%</td>
 <td style="text-align: right;">0.6%</td>
 </tr>
 <tr>
 <td><code>lw68k</code></td>
-<td style="text-align: right;">under 0.1%</td>
 <td style="text-align: right;">none</td>
-<td style="text-align: right;">1.1%</td>
+<td style="text-align: right;">none</td>
+<td style="text-align: right;">under 0.1%</td>
 </tr>
 <tr>
 <td><code>lx68k</code>, for <code>FMOVEM</code></td>
@@ -2067,7 +2063,7 @@ still. These are short runs, one to four million instructions each.</p>
 <p><strong><code>low68k</code> does not need to do every row at once.</strong> It reads up to six rows and builds
 up to eight uops from them at once, so it repeats the same logic for every row
 and then packs the results. <code>lw68k</code> already does the same job a row at a time in
-a bit over a third of the area.</p>
+less than a third of the area.</p>
 <p>It can't just hand its work to <code>lw68k</code> as that is now, though: <code>lw68k</code> spends about
 three cycles on a row, and <code>low68k</code> still sees a few percent of Mac OS and Linux
 code. The replacement should be a pipelined sequencer that takes a row a cycle.</p>
@@ -2127,8 +2123,8 @@ code. The replacement should be a pipelined sequencer that takes a row a cycle.<
 <figcaption>A sketch, not a finished design: long and split flows still need a home in it.</figcaption>
 </figure>
 
-<p>Some of this has been tried, on an experimental branch from before the 80-bit FPU.
-These are LUTs for each block synthesized alone:</p>
+<p><strong>Done so far.</strong> Two blocks are smaller, and neither change costs a single cycle
+on the programs measured:</p>
 <table>
 <thead>
 <tr>
@@ -2141,29 +2137,35 @@ These are LUTs for each block synthesized alone:</p>
 <tbody>
 <tr>
 <td><code>lf68k</code></td>
-<td style="text-align: right;">13,469</td>
-<td style="text-align: right;">2,877</td>
+<td style="text-align: right;">14,076</td>
+<td style="text-align: right;">2,891</td>
 <td>Uops carry a small selector instead of a 32-bit constant each</td>
 </tr>
 <tr>
-<td><code>low68k</code></td>
-<td style="text-align: right;">19,385</td>
-<td style="text-align: right;">13,680</td>
-<td>The same, and a second cycle</td>
+<td><code>fetch68k</code></td>
+<td style="text-align: right;">24,117</td>
+<td style="text-align: right;">22,628</td>
+<td>One copy of the history update instead of two; fewer compares</td>
 </tr>
 <tr>
-<td><code>fetch68k</code></td>
-<td style="text-align: right;">22,133</td>
-<td style="text-align: right;">16,299</td>
-<td>One copy of the history update instead of two; fewer compares</td>
+<td>The whole front end</td>
+<td style="text-align: right;">105,463</td>
+<td style="text-align: right;">93,520</td>
+<td></td>
 </tr>
 </tbody>
 </table>
-<p>Only <code>low68k</code>'s second cycle changed performance, by 0.3% at most on the programs
-measured. In the whole design the front end went from 108,000 to 89,000 LUTs.</p>
+<p><code>lf68k</code> is measured on its own, the other two inside the whole design.</p>
+<p>Both were proved equal to the blocks they replaced. A tool turns the old and the new
+block into logic, ties their inputs and registers together, and searches for any case
+where an output or a next register value differs. There is none, for any input the
+rest of the front end can give them. The one exception is code in the last 16 bytes of
+the address space, where <code>fetch68k</code> may keep different branch predictions. <a href="https://github.com/dsheffie/m68k/blob/main/docs/FE68K.md">Notes on how</a>
+are in the core's repository.</p>
+<p>A smaller <code>low68k</code> has only been tried on an experimental branch: a second cycle took
+it from 19,385 LUTs to 13,680 on its own, and cost at most 0.3% in speed.</p>
 <p>What is next:</p>
 <ol>
-<li>Bring those changes to the current core.</li>
 <li>Replace <code>low68k</code> and <code>lw68k</code> with one sequencer that takes a row a cycle, and
    measure what the extra cycles cost.</li>
 <li>Fold the other engines into it where that works.</li>
