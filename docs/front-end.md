@@ -1,7 +1,7 @@
 # The front end
 
 The front end turns 68k code into uops for [the core](core.md). It is two thirds
-of the core: 112,000 of its 165,000 LUTs. The whole back end, the FPU, the data
+of the core: 94,000 of its 142,000 LUTs. The whole back end, the FPU, the data
 cache and the L2 fit in the other third.
 
 It is also where most of the difficulty is. The back end sees simple uops and
@@ -26,7 +26,7 @@ cases, where the area goes and how we plan to shrink it.
 
 !!! note "Work in progress"
     The structure and sizes below are the design as it is today. The
-    [improvements](#making-it-smaller) are planned or tried out, not finished.
+    [improvements](#making-it-smaller) are partly done.
 
 ## How it works
 
@@ -244,7 +244,7 @@ one table lookup a cycle.
 <figcaption>All eight slots are sized at once, before anyone knows which ones start an instruction. Entries for extension words are computed too, and never looked at.</figcaption>
 </figure>
 
-It sounds expensive, but it isn't: the table and its loop are 4,500 LUTs, 4% of
+It sounds expensive, but it isn't: the table and its loop are 4,400 LUTs on their own, 5% of
 the front end. Uops are made only for the one instruction the pointer picks.
 
 The opword gives most lengths, but not all of them:
@@ -430,20 +430,21 @@ five uops, one more than the fast path takes, so it goes to `low68k`:
 |--:|---|---|---|
 | 1 | `move.l (a0)+,d0` | fast | `ld.32.f.gd d0, 0(a0)`, which also adds 4 to `a0` |
 | 2 | `add.l d0,d1` | fast | `add.32 d1, d1, d0` |
-| 3 | `move.l 8(a2,d2.l*4),d3` | fast | `sh2add x30, a2, d2`<br>`ld.32.f.gd d3, 8(x30)` |
+| 3 | `move.l 8(a2,d2.l*4),d3` | fast | `ld.32.f.gd d3, 8(a2 + d2*4)` |
 | 4 | `addq.w #1,4(a1,d0.w*2)` | `low68k` | `sext16 x31, d0`<br>`sh1add x31, a1, x31`<br>`ld.16u.gd x29, 4(x31)`<br>`addi.16z x29, x29, 1`<br>`st.16.gd x29, 4(x31)` |
 | 5 | `addq.l #1,d2` | fast | `addi.32 d2, d2, 1` |
-| 6 | `move.l (a2,d2.l*4),(a3)+` | fast | `sh2add x30, a2, d2`<br>`ld.32.f.gd x28, 0(x30)`<br>`st.32.post.gd x28, 4(a3)` |
+| 6 | `move.l (a2,d2.l*4),(a3)+` | fast | `ld.32.f.gd x28, 0(a2 + d2*4)`<br>`st.32.post.gd x28, 4(a3)` |
 | 7 | `subq.l #1,d7` | fast | `subi.32 d7, d7, 1` |
 | 8 | `bne.s loop` | fast | `gbcc.ne -20` |
 
-`x28` to `x31` are temporaries 68k code can't see. Two details save uops:
+`x28` to `x31` are temporaries 68k code can't see. Three details save uops:
 
 - The `(a0)+` update rides on the load instead of being an add of its own.
+- A load adds its index itself, so numbers 3 and 6 need no shift or add.
 - A `.l` index needs no sign extension. The `.w` index in number 4 does, and that
   is its fifth uop.
 
-**4. Hand over.** That is 8 instructions and 15 uops, and the best a pass can do
+**4. Hand over.** That is 8 instructions and 13 uops, and the best a pass can do
 here is 15 cycles:
 
 <figure class="fe-fig" markdown="0">
@@ -503,7 +504,7 @@ here is 15 cycles:
 - **Cycle 14 to the next pass:** the `bne` leaves in cycle 14 and number 1 of the
   next pass right behind it. A correctly predicted branch costs nothing.
 
-Passes that miss the data cache take 22 or 28 cycles: the back end fills up, and
+Passes that miss the data cache take 18 to 29 cycles: the back end fills up, and
 the front end waits.
 
 One instruction in eight took the slow path, and it cost six of the 15 cycles.
@@ -642,57 +643,51 @@ instructions in each line, so that two could be decoded a cycle. The second one 
 ## Where the area goes
 
 <figure class="fe-fig" markdown="0">
-<svg viewBox="0 0 1000 332" role="img" aria-labelledby="fe3-t fe3-d" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 1000 306" role="img" aria-labelledby="fe3-t fe3-d" xmlns="http://www.w3.org/2000/svg">
 <title id="fe3-t">Front-end LUTs by block</title>
-<desc id="fe3-d">Horizontal bars: low68k 23,598, lf68k 15,966, lfe68k 10,754, lw68k 8,737, lx68k 1,016, fetch68k 20,926, Branch predictors 9,243, dec68k 5,578, ptr68k 4,494, Everything else 11,873</desc>
-<text class="t l" x="0" y="16">Slow-path engines: 60,100 LUTs</text>
-<g><title>low68k: 23,598 LUTs, less common instructions, all rows at once</title><text class="r" x="150" y="45">low68k</text>
-<rect class="bars" x="160" y="31" width="430.0" height="18" rx="3"/><text class="l" x="598" y="45">23,598 <tspan class="s" dx="8">less common instructions, all rows at once</tspan></text>
+<desc id="fe3-d">Horizontal bars: low68k 24,748, lw68k 7,373, lfe68k 5,951, lf68k 5,320, lx68k 1,374, fetch68k 22,628, dec68k, ptr68k 12,806, Branch predictors 3,728, Everything else 9,592</desc>
+<text class="t l" x="0" y="16">Slow-path engines: 44,800 LUTs</text>
+<g><title>low68k: 24,748 LUTs, less common instructions, all rows at once</title><text class="r" x="150" y="45">low68k</text>
+<rect class="bars" x="160" y="31" width="451.0" height="18" rx="3"/><text class="l" x="619.0" y="45">24,748 <tspan class="s" dx="8">less common instructions, all rows at once</tspan></text>
 </g>
-<g><title>lf68k: 15,966 LUTs, MOVEM</title><text class="r" x="150" y="71">lf68k</text>
-<rect class="bars" x="160" y="57" width="290.9" height="18" rx="3"/><text class="l" x="458.931" y="71">15,966 <tspan class="s" dx="8">MOVEM</tspan></text>
+<g><title>lw68k: 7,373 LUTs, longer flows, a row at a time</title><text class="r" x="150" y="71">lw68k</text>
+<rect class="bars" x="160" y="57" width="134.3" height="18" rx="3"/><text class="l" x="302.3" y="71">7,373 <tspan class="s" dx="8">longer flows, a row at a time</tspan></text>
 </g>
-<g><title>lfe68k: 10,754 LUTs, long and split flows</title><text class="r" x="150" y="97">lfe68k</text>
-<rect class="bars" x="160" y="83" width="196.0" height="18" rx="3"/><text class="l" x="363.958" y="97">10,754 <tspan class="s" dx="8">long and split flows</tspan></text>
+<g><title>lfe68k: 5,951 LUTs, long and split flows</title><text class="r" x="150" y="97">lfe68k</text>
+<rect class="bars" x="160" y="83" width="108.4" height="18" rx="3"/><text class="l" x="276.4" y="97">5,951 <tspan class="s" dx="8">long and split flows</tspan></text>
 </g>
-<g><title>lw68k: 8,737 LUTs, longer flows, a row at a time</title><text class="r" x="150" y="123">lw68k</text>
-<rect class="bars" x="160" y="109" width="159.2" height="18" rx="3"/><text class="l" x="327.205" y="123">8,737 <tspan class="s" dx="8">longer flows, a row at a time</tspan></text>
+<g><title>lf68k: 5,320 LUTs, MOVEM</title><text class="r" x="150" y="123">lf68k</text>
+<rect class="bars" x="160" y="109" width="96.9" height="18" rx="3"/><text class="l" x="264.9" y="123">5,320 <tspan class="s" dx="8">MOVEM</tspan></text>
 </g>
-<g><title>lx68k: 1,016 LUTs, FMOVEM, FMOVE.X stores</title><text class="r" x="150" y="149">lx68k</text>
-<rect class="bars" x="160" y="135" width="18.5" height="18" rx="3"/><text class="l" x="186.513" y="149">1,016 <tspan class="s" dx="8">FMOVEM, FMOVE.X stores</tspan></text>
+<g><title>lx68k: 1,374 LUTs, FMOVEM, FMOVE.X stores</title><text class="r" x="150" y="149">lx68k</text>
+<rect class="bars" x="160" y="135" width="25.0" height="18" rx="3"/><text class="l" x="193.0" y="149">1,374 <tspan class="s" dx="8">FMOVEM, FMOVE.X stores</tspan></text>
 </g>
-<text class="t l" x="0" y="182">The rest: 52,100 LUTs</text>
-<g><title>fetch68k: 20,926 LUTs, block queue, branch history</title><text class="r" x="150" y="211">fetch68k</text>
-<rect class="bar" x="160" y="197" width="381.3" height="18" rx="3"/><text class="l" x="549.311" y="211">20,926 <tspan class="s" dx="8">block queue, branch history</tspan></text>
+<text class="t l" x="0" y="182">The rest: 48,800 LUTs</text>
+<g><title>fetch68k: 22,628 LUTs, block queue, branch history</title><text class="r" x="150" y="211">fetch68k</text>
+<rect class="bar" x="160" y="197" width="412.3" height="18" rx="3"/><text class="l" x="580.3" y="211">22,628 <tspan class="s" dx="8">block queue, branch history</tspan></text>
 </g>
-<g><title>Branch predictors: 9,243 LUTs, one for 68k code, one for millicode</title><text class="r" x="150" y="237">Branch predictors</text>
-<rect class="bar" x="160" y="223" width="168.4" height="18" rx="3"/><text class="l" x="336.425" y="237">9,243 <tspan class="s" dx="8">one for 68k code, one for millicode</tspan></text>
+<g><title>dec68k, ptr68k: 12,806 LUTs, raw queue and decode; length table and pointer loop</title><text class="r" x="150" y="237">dec68k, ptr68k</text>
+<rect class="bar" x="160" y="223" width="233.3" height="18" rx="3"/><text class="l" x="401.3" y="237">12,806 <tspan class="s" dx="8">raw queue and decode; length table and pointer loop</tspan></text>
 </g>
-<g><title>dec68k: 5,578 LUTs, raw queue and decode</title><text class="r" x="150" y="263">dec68k</text>
-<rect class="bar" x="160" y="249" width="101.6" height="18" rx="3"/><text class="l" x="269.642" y="263">5,578 <tspan class="s" dx="8">raw queue and decode</tspan></text>
+<g><title>Branch predictors: 3,728 LUTs, one for 68k code, one for millicode</title><text class="r" x="150" y="263">Branch predictors</text>
+<rect class="bar" x="160" y="249" width="67.9" height="18" rx="3"/><text class="l" x="235.9" y="263">3,728 <tspan class="s" dx="8">one for 68k code, one for millicode</tspan></text>
 </g>
-<g><title>ptr68k: 4,494 LUTs, length table and pointer loop</title><text class="r" x="150" y="289">ptr68k</text>
-<rect class="bar" x="160" y="275" width="81.9" height="18" rx="3"/><text class="l" x="249.889" y="289">4,494 <tspan class="s" dx="8">length table and pointer loop</tspan></text>
-</g>
-<g><title>Everything else: 11,873 LUTs, caches, ATC, exceptions, control</title><text class="r" x="150" y="315">Everything else</text>
-<rect class="bar" x="160" y="301" width="216.3" height="18" rx="3"/><text class="l" x="384.348" y="315">11,873 <tspan class="s" dx="8">caches, ATC, exceptions, control</tspan></text>
+<g><title>Everything else: 9,592 LUTs, caches, ATC, exceptions, control</title><text class="r" x="150" y="289">Everything else</text>
+<rect class="bar" x="160" y="275" width="174.8" height="18" rx="3"/><text class="l" x="342.8" y="289">9,592 <tspan class="s" dx="8">caches, ATC, exceptions, control</tspan></text>
 </g>
 </svg>
-<figcaption>LUTs by block, in the whole design placed and routed for a Zynq UltraScale+ ZU7EV. 112,185 in all.</figcaption>
+<figcaption>LUTs by block, in the whole design placed and routed for a Zynq UltraScale+ ZU7EV. 93,520 in all. The tools move some logic from one block to the next, so the smaller numbers are approximate.</figcaption>
 </figure>
 
-The slow path is more than half of the front end, and more than ten times the
-size of the decoder that handles most instructions.
-
-And it is used for little of the code. This is the route taken by the
+The slow path is almost half of the front end, and little of the code uses it. This is the route taken by the
 instructions that are not millicode, counted in simulation of the RTL:
 
 | Route | CoreMark | Mac OS, SimCity 2000 | Linux, an FPU test |
 |---|--:|--:|--:|
-| Fast path | 99.5% | 95.9% | 94.9% |
-| `low68k` | 0.4% | 3.3% | 3.3% |
-| `lf68k` | 0.1% | 0.7% | 0.6% |
-| `lw68k` | under 0.1% | none | 1.1% |
+| Fast path | 99.6% | 96.3% | 94.8% |
+| `low68k` | 0.4% | 3.0% | 4.4% |
+| `lf68k` | 0.1% | 0.8% | 0.6% |
+| `lw68k` | none | none | under 0.1% |
 | `lx68k`, for `FMOVEM` | none | none | 0.1% |
 | `lfe68k`, long flows | none | none | under 0.1% |
 
@@ -705,7 +700,7 @@ still. These are short runs, one to four million instructions each.
 **`low68k` does not need to do every row at once.** It reads up to six rows and builds
 up to eight uops from them at once, so it repeats the same logic for every row
 and then packs the results. `lw68k` already does the same job a row at a time in
-a bit over a third of the area.
+less than a third of the area.
 
 It can't just hand its work to `lw68k` as that is now, though: `lw68k` spends about
 three cycles on a row, and `low68k` still sees a few percent of Mac OS and Linux
@@ -767,23 +762,31 @@ code. The replacement should be a pipelined sequencer that takes a row a cycle.
 <figcaption>A sketch, not a finished design: long and split flows still need a home in it.</figcaption>
 </figure>
 
-Some of this has been tried, on an experimental branch from before the 80-bit FPU.
-These are LUTs for each block synthesized alone:
+**Done so far.** Two blocks are smaller, and neither change costs a single cycle
+on the programs measured:
 
 | Block | Before | After | What changed |
 |---|--:|--:|---|
-| `lf68k` | 13,469 | 2,877 | Uops carry a small selector instead of a 32-bit constant each |
-| `low68k` | 19,385 | 13,680 | The same, and a second cycle |
-| `fetch68k` | 22,133 | 16,299 | One copy of the history update instead of two; fewer compares |
+| `lf68k` | 14,076 | 2,891 | Uops carry a small selector instead of a 32-bit constant each |
+| `fetch68k` | 24,117 | 22,628 | One copy of the history update instead of two; fewer compares |
+| The whole front end | 105,463 | 93,520 | |
 
-Only `low68k`'s second cycle changed performance, by 0.3% at most on the programs
-measured. In the whole design the front end went from 108,000 to 89,000 LUTs.
+`lf68k` is measured on its own, the other two inside the whole design.
+
+Both were proved equal to the blocks they replaced. A tool turns the old and the new
+block into logic, ties their inputs and registers together, and searches for any case
+where an output or a next register value differs. There is none, for any input the
+rest of the front end can give them. The one exception is code in the last 16 bytes of
+the address space, where `fetch68k` may keep different branch predictions. [Notes on how](https://github.com/dsheffie/m68k/blob/main/docs/FE68K.md)
+are in the core's repository.
+
+A smaller `low68k` has only been tried on an experimental branch: a second cycle took
+it from 19,385 LUTs to 13,680 on its own, and cost at most 0.3% in speed.
 
 What is next:
 
-1. Bring those changes to the current core.
-2. Replace `low68k` and `lw68k` with one sequencer that takes a row a cycle, and
+1. Replace `low68k` and `lw68k` with one sequencer that takes a row a cycle, and
    measure what the extra cycles cost.
-3. Fold the other engines into it where that works.
-4. Look at `fetch68k` again: it keeps the branch history and return addresses
+2. Fold the other engines into it where that works.
+3. Look at `fetch68k` again: it keeps the branch history and return addresses
    with every queued line.

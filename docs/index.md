@@ -95,18 +95,19 @@ code):
 
 | Benchmark | Per MHz | At 100 MHz |
 |---|--:|--:|
-| CoreMark, `-O3` | 2.46 | 246 |
-| CoreMark, `-O2` | 2.44 | 244 |
-| Dhrystone 2.1, `-O2` | 0.87 DMIPS | 87 DMIPS |
+| CoreMark, `-O3` | 2.55 | 255 |
+| CoreMark, `-O2` | 2.51 | 251 |
+| Dhrystone 2.1, `-O2` | 0.91 DMIPS | 91 DMIPS |
 
 The simulated CoreMark runs are a few iterations long, not the ten seconds its
-rules ask for.
+rules ask for. They include the [newest uops](finding-uops.md), which the FPGA card
+has not run yet.
 
 ## The design in numbers
 
 | Feature | This core |
 |---|---|
-| Clock | 100 MHz on the F2 card; test routes for a smaller FPGA reach 104 to 109 MHz |
+| Clock | 100 MHz on the F2 card; test routes for a smaller FPGA reach 104 to 112 MHz |
 | Pipeline | 18 stages from fetch to store; one 68k instruction decoded and two uops renamed a cycle |
 | Reorder buffer | 16 uops, retiring two a cycle |
 | Registers | 256 integer, 64 floating-point (80-bit) |
@@ -114,11 +115,11 @@ rules ask for.
 | L2 cache | 512 KB, inclusive |
 | Address translation | 16-entry instruction and data ATCs, 256-entry second level, hardware table walker |
 | Decode | 62,446 of 65,536 opwords translated by the PLA; 8,192 words of millicode for the rest |
-| Core size | 165,000 LUTs, 52,000 flip-flops, 311 36 Kb block RAMs, 4 UltraRAMs, 26 DSPs |
-| of which [the front end](front-end.md) | 112,000 LUTs |
+| Core size | 142,000 LUTs, 50,000 flip-flops, 267 36 Kb block RAMs, 4 UltraRAMs, 26 DSPs |
+| of which [the front end](front-end.md) | 94,000 LUTs |
 
-Sizes are for the core and its caches, placed and routed for a Zynq UltraScale+
-ZU7EV. [The core](core.md) has the block diagram.
+Sizes are for the core and its caches with a 256 KB L2, placed and routed for a
+Zynq UltraScale+ ZU7EV. [The core](core.md) has the block diagram.
 
 ## The pieces
 
