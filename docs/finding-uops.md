@@ -137,7 +137,7 @@ instruction and ignores our uops completely.
 can search all of them, and prove the one it finds.
 
 The author suggested covering the specification with uops, then looking for new uops by
-matching the data path against it. Claude suggested treating that match as program sketching
+matching the data path against it. Claude suggested treating that match as sketching
 and giving it to a solver, and wrote the tools.
 
 ## Uops as a matching problem
@@ -216,8 +216,14 @@ Then ask whether *any* setting of those controls gives every result in the
 specification. The least an instruction can need is one uop, or one per memory access. If a setting
 exists at that number of uops, that setting is the new uop.
 
-This is program sketching (Solar-Lezama and others, 2006), with the data path as the sketch
-and its control bits as the holes. The solver picks settings that work on a few test inputs, then
+This is hardware sketching. The closest work we know of is SKETCHILOG (Becker, Novo and Ienne, 2014):
+the designer draws a combinational circuit with holes in it, and a solver fills them so the
+circuit matches a simple reference for every input. Our data path is the sketch, its control
+bits are the holes, and the formal spec is the reference. The difference is what happens to
+the answer. SKETCHILOG builds the filled-in values into the circuit. Ours stay control bits, so we solve the
+same circuit again for each instruction, and each answer is a uop.
+
+Both use the solving loop from program sketching (Solar-Lezama and others, 2006). The solver picks settings that work on a few test inputs, then
 tries to prove them for every input. If the proof fails, the input that broke it joins the
 tests and the loop goes round again.
 
@@ -449,3 +455,6 @@ We needed both. The first version of the `UNLK` change also altered
   under Microarchitectural Constraints", *DAC*, 2003.
 - A. Solar-Lezama, L. Tancau, R. Bodik, S. Seshia and V. Saraswat, "Combinatorial Sketching for
   Finite Programs", *ASPLOS*, 2006.
+- A. Becker, D. Novo and P. Ienne, "[SKETCHILOG: Sketching Combinational
+  Circuits](https://www.epfl.ch/labs/lap/wp-content/uploads/2018/05/BeckerMar14_SketchilogSketchingCombinationalCircuits_DATE14.pdf)",
+  *DATE*, 2014.
