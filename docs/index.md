@@ -32,6 +32,13 @@ An instruction that becomes millicode is a program, so it can be [compiled](uisa
 in a simulator and tested like one. The common instructions are short uop sequences from the
 specification, which can be [proved correct](formal-spec/pla.md) one at a time.
 
+The best example is how we look for better uops. We draw what one uop can do as a circuit, leave
+its control bits blank, and let a solver fill them in until the circuit does exactly what a 68k
+instruction does. That is [sketching](finding-uops.md), which also started at Berkeley, as Armando
+Solar-Lezama's work on [program synthesis](https://doi.org/10.1145/1168857.1168907). So one Berkeley idea is doing the work inside another. It
+proved 237 of 246 common instruction forms to be as short as our model of the hardware allows, and
+found a uop we had missed. (The closest work on hardware is SKETCHILOG, from EPFL.)
+
 What makes this possible is the mapping from 68k instructions to uops. It's written down as
 data, both sides have a precise meaning, and each entry can be proved,
 [searched for](finding-uops.md) or compiled on its own. The design space is huge, and it can be
@@ -107,7 +114,7 @@ has not run yet.
 
 | Feature | This core |
 |---|---|
-| Clock | 100 MHz on the F2 card; test routes for a smaller FPGA reach 104 to 112 MHz |
+| Clock | 100 MHz on the F2 card; test routes for a smaller FPGA reach 104 to 115 MHz |
 | Pipeline | 18 stages from fetch to store; one 68k instruction decoded and two uops renamed a cycle |
 | Reorder buffer | 16 uops, retiring two a cycle |
 | Registers | 256 integer, 64 floating-point (80-bit) |
@@ -115,8 +122,8 @@ has not run yet.
 | L2 cache | 512 KB, inclusive |
 | Address translation | 16-entry instruction and data ATCs, 256-entry second level, hardware table walker |
 | Decode | 62,446 of 65,536 opwords translated by the PLA; 8,192 words of millicode for the rest |
-| Core size | 142,000 LUTs, 50,000 flip-flops, 267 36 Kb block RAMs, 4 UltraRAMs, 26 DSPs |
-| of which [the front end](front-end.md) | 94,000 LUTs |
+| Core size | 141,000 LUTs, 50,000 flip-flops, 264 36 Kb block RAMs, 4 UltraRAMs, 26 DSPs |
+| of which [the front end](front-end.md) | 91,000 LUTs |
 
 Sizes are for the core and its caches with a 256 KB L2, placed and routed for a
 Zynq UltraScale+ ZU7EV. [The core](core.md) has the block diagram.

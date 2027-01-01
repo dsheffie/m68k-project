@@ -97,8 +97,8 @@ nearly twice the back end's longest path.
 | | The all-AI plan | What our core needed |
 |---|---|---|
 | Finding instructions | Size every slot, then select | The same idea, after an early version at 26 MHz |
-| Common instructions | Decode into up to 4 uops | A table for 62,446 opwords, and a second for the 637 that depend on the next word |
-| Uncommon ones | "A sequential decoder", a sentence | Five engines, 60,100 LUTs |
+| Common instructions | Decode into up to 4 uops | A table for 62,446 opwords, and a second for the 682 that depend on the next word |
+| Uncommon ones | "A sequential decoder", a sentence | Five engines, 42,600 LUTs |
 | `MOVEM` | Loop in a ROM; a bigger store buffer and window keep it whole | Cut into pieces, with rules that make a fault in the middle safe |
 | Device registers | Not covered; memory only | Stop, then run again one access at a time |
 | Microcode | Templates, no branches of its own | Routines with branches, calls and their own predictor |
@@ -162,9 +162,9 @@ CoreMark per MHz least of all. But it was written without ever meeting the FPGA
 tools or an operating system. Where our core has tried the same things:
 
 - **Clock.** The plan calls 125 MHz likely. Our core is narrower, and test routes
-  for a smaller FPGA reach 104 to 109 MHz.
+  for a smaller FPGA reach 104 to 115 MHz.
 - **Size.** Our first complete front end was 630,000 LUTs. Today it is
-  112,000, still more than the plan allows for its whole core. Ours handles far more
+  91,000, still more than the plan allows for its whole core. Ours handles far more
   of the 68k, but the plan decodes twice as much a cycle.
 - **A second ALU.** The plan has two from the start. We built a second and turned it
   off, because of [its write port](#uops-that-fit-the-banks). The plan gives each ALU a

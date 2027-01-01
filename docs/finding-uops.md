@@ -439,6 +439,51 @@ core runs its test suites beside a software model that checks every instruction.
 We needed both. The first version of the `UNLK` change also altered
 `JSR (d8,A7,Xn)`. Every `UNLK` proof passed, and a test of that `JSR` failed.
 
+## What the search missed
+
+This has not been a smooth process. There were many bugs along the way, and some
+straightforward optimizations were only found by a person reading the output.
+
+### An obvious uop, found by inspection
+
+`addq.w #1,4(a1,d0.w*2)` used to sign-extend `d0` in one uop, then shift and add in the next.
+The author read that in [our own example](front-end.md#a-worked-example) and asked why one uop didn't
+do both. The adder could, and our tools had even found it. They just ranked it low.
+
+They only counted uops, and one uop fewer didn't look like much. But it took the instruction
+from five uops to four, and four is what the fast decode path takes. That matters more than the uop.
+
+So the ranking changed, with two rules from the author:
+
+- **Getting an instruction onto the fast path always wins.** The uop count only breaks ties.
+- **Look at every uop that has one source and whose result has one reader.** Can the reader do its job too?
+
+The second rule is a few lines of code. Weighted by how often each instruction runs, it put this
+pair first, and it put second the one that kept `switch` tables off the fast path.
+
+| | Off the fast path, before | After | Cycles |
+|---|--:|--:|--:|
+| CoreMark | 0.4% | under 0.1% | -0.5% |
+| Mac OS, three runs | 5.1%, 1.1%, 1.7% | 0.03%, 0.3%, 0.6% | -4.4%, -0.1%, -3.3% |
+| Linux, an FPU test | 4.4% | 0.4% | -4.0% |
+
+The first two columns count instructions that go to `low68k`, the main slow-path engine. The Linux gain
+comes from another gap, the first bug below.
+
+### Bugs
+
+- **Fast-path entries that were never used.** The 32-bit forms of `MULU.L` and `MULS.L` had their
+  table entries, but a condition in the decoder never let them through. Every test passed, because
+  the slow path gave the right answers. Only counting which path each instruction took showed it.
+- **A proof that passed and a core that didn't.** The one-uop `UNLK` was proved, and the same change
+  broke `JSR (d8,A7,Xn)`. A test caught it.
+- **A uop that wasn't there.** The one-uop push for calls was still being split in two on the fast path.
+- **Counting the wrong thing.** Our first figures for how common these indexes are counted cycles, not instructions.
+
+None of these was a mistake in a proof. They were in what surrounds the proofs: the decoder, the
+ranking and the measurements. A proof says a uop is correct. It doesn't say that it's used, or that
+a better one wasn't overlooked.
+
 ## What the search can't tell you
 
 - **Time.** It knows what fits the ports, not how long the wires are. Doing arithmetic on
@@ -448,13 +493,14 @@ We needed both. The first version of the `UNLK` change also altered
 
 ## Sources
 
-- A. V. Aho and S. C. Johnson, "Optimal Code Generation for Expression Trees", *Journal of
-  the ACM*, 1976.
-- H. Massalin, "Superoptimizer: A Look at the Smallest Program", *ASPLOS*, 1987.
-- K. Atasu, L. Pozzi and P. Ienne, "Automatic Application-Specific Instruction-Set Extensions
-  under Microarchitectural Constraints", *DAC*, 2003.
-- A. Solar-Lezama, L. Tancau, R. Bodik, S. Seshia and V. Saraswat, "Combinatorial Sketching for
-  Finite Programs", *ASPLOS*, 2006.
+- A. V. Aho and S. C. Johnson, "[Optimal Code Generation for Expression
+  Trees](https://doi.org/10.1145/321958.321970)", *Journal of the ACM*, 1976.
+- H. Massalin, "[Superoptimizer: A Look at the Smallest
+  Program](https://doi.org/10.1145/36206.36194)", *ASPLOS*, 1987.
+- K. Atasu, L. Pozzi and P. Ienne, "[Automatic Application-Specific Instruction-Set Extensions
+  under Microarchitectural Constraints](https://doi.org/10.1145/775832.775897)", *DAC*, 2003.
+- A. Solar-Lezama, L. Tancau, R. Bodik, S. Seshia and V. Saraswat, "[Combinatorial Sketching for
+  Finite Programs](https://doi.org/10.1145/1168857.1168907)", *ASPLOS*, 2006.
 - A. Becker, D. Novo and P. Ienne, "[SKETCHILOG: Sketching Combinational
   Circuits](https://www.epfl.ch/labs/lap/wp-content/uploads/2018/05/BeckerMar14_SketchilogSketchingCombinationalCircuits_DATE14.pdf)",
   *DATE*, 2014.

@@ -142,7 +142,7 @@ rest are documented in the [uisa reference](uisa/reference.md).
 <path class="wire" d="M672,498 H632"/>
 <rect class="box" x="340" y="529" width="290" height="44" rx="5"/>
 <text class="t" x="485" y="548.5">Raw instruction queue · 4</text>
-<text class="s" x="485" y="563.5">PLA row read: 1,489 templates, 4,002 rows</text>
+<text class="s" x="485" y="563.5">PLA row read: 1,494 templates, 3,515 rows</text>
 <path class="wire" d="M485,514 V527"/>
 <rect class="box" x="340" y="587" width="290" height="44" rx="5"/>
 <text class="t" x="485" y="606.5">Fill in registers and immediates</text>
@@ -278,8 +278,8 @@ cycles after a mispredicted branch retires.
 
 One 68k instruction is decoded a cycle, by one of two paths:
 
-- **Fast path.** 62,446 of the 65,536 opwords map to one of 1,489 templates,
-  4,002 rows in all. An instruction of up to four core uops takes this path:
+- **Fast path.** 62,446 of the 65,536 opwords map to one of 1,494 templates,
+  3,515 rows in all. An instruction of up to four core uops takes this path:
   its rows are read and the registers and immediates filled in. It
   leaves the queue only when there is room for all its uops.
 - **Slow path.** Longer flows, MOVEM, FMOVEM and millicode take more cycles. Millicode is a
