@@ -1073,9 +1073,18 @@
 
 
 <h1 id="project-m68k">Project m68k<a class="headerlink" href="#project-m68k" title="Permanent link">&para;</a></h1>
-<p><strong>Can modern computer science ideas make CISC easier to build?</strong> That is what this whole
-project is about.</p>
-<p>It began with one of those ideas: if the compiler allocates registers in SSA, so that
+<p><strong>Can modern computer science ideas make CISC easier to build?</strong> The big ideas:</p>
+<ul>
+<li><strong>Write the microcode in C.</strong> All of the core's <a href="uisa/ucc/">millicode</a> is compiled, and the compiler
+  can tell whether a routine fits in the registers before it ever runs.</li>
+<li><strong>Write the mapping down as data.</strong> One <a href="uisa/flows/">specification</a> says which internal operations (uops)
+  each 68k instruction becomes. The decode tables and a software model are generated from it.</li>
+<li><strong>Prove the mapping.</strong> The common instructions are <a href="formal-spec/pla/">checked by a solver</a> against Boyer and Yu's
+  formal model of the 68020.</li>
+<li><strong>Let a solver look for better hardware.</strong> <a href="finding-uops/">Sketching</a> helps work out which uops the core
+  should have, and which instructions can't be made any shorter.</li>
+</ul>
+<p>It began with the first of these: if the compiler allocates registers in SSA, so that
 <a href="uisa/ucc/#the-idea-allocate-in-ssa-so-fits-without-spilling-is-a-static-check">"fits without spilling" is a static check</a>, can a high-level language be
 used to write the millicode for a machine with a complex ISA?</p>
 <p>Millicode has no stack, so it has nowhere to spill a register. A routine either fits in the

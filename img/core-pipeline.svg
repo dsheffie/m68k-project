@@ -117,7 +117,7 @@ text { fill: #212121; font-size: 12px; text-anchor: middle; }
 <text class="s" x="774" y="493.5">with its own predictors</text>
 <path class="wire" d="M630,442 H670"/>
 <rect class="box" x="340" y="482" width="290" height="32" rx="5"/>
-<text class="t" x="485" y="503">Hand register</text>
+<text class="t" x="485" y="503">Pipeline register</text>
 <path class="wire" d="M485,466 V480"/>
 <path class="wire" d="M672,498 H632"/>
 <rect class="box" x="340" y="529" width="290" height="44" rx="5"/>
