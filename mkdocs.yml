@@ -58,6 +58,7 @@ nav:
   - The core: core.md
   - The front end: front-end.md
   - Finding better uops: finding-uops.md
+  - Lowering m68k and RV32 to uisa: static-translation.md
   - wombat33: wombat33.md
   - q800sim: q800sim.md
   - Human + AI vs all-AI: human-ai.md
