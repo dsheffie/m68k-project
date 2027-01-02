@@ -346,6 +346,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../static-translation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lowering m68k and RV32 to uisa
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wombat33/" class="md-nav__link">
         
   
@@ -454,7 +481,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -476,14 +503,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="">
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -650,7 +677,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -672,14 +699,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_9">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_10">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1177,7 +1204,7 @@
 
 
 <h1 id="reference-generated">Reference (generated)<a class="headerlink" href="#reference-generated" title="Permanent link">&para;</a></h1>
-<p>Spec version <strong>0.1-draft</strong>. 856 concrete instruction variants.</p>
+<p>Spec version <strong>0.1-draft</strong>. 876 concrete instruction variants.</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3764,6 +3791,41 @@ Syntax: <code>ld.32.gd rd, disp(rs1)</code>; stores take the data register in th
 <td>Conditional unlocking store: if u is set, exactly stu.32; if u is clear, nothing is stored. It releases the lock either way.</td>
 </tr>
 <tr>
+<td><code>ld.8u.post</code></td>
+<td>LDC</td>
+<td>load</td>
+<td>1</td>
+<td>rd = [rs1]; rs1 = rs1 + imm.</td>
+</tr>
+<tr>
+<td><code>ld.8s.post</code></td>
+<td>LDF</td>
+<td>load (signed)</td>
+<td>1</td>
+<td>rd = [rs1]; rs1 = rs1 + imm.</td>
+</tr>
+<tr>
+<td><code>ld.16u.post</code></td>
+<td>LDC</td>
+<td>load</td>
+<td>2</td>
+<td>rd = [rs1]; rs1 = rs1 + imm.</td>
+</tr>
+<tr>
+<td><code>ld.16s.post</code></td>
+<td>LDF</td>
+<td>load (signed)</td>
+<td>2</td>
+<td>rd = [rs1]; rs1 = rs1 + imm.</td>
+</tr>
+<tr>
+<td><code>ld.32.post</code></td>
+<td>LDC</td>
+<td>load</td>
+<td>4</td>
+<td>rd = [rs1]; rs1 = rs1 + imm.</td>
+</tr>
+<tr>
 <td><code>st.8.pre</code></td>
 <td>STPRE8</td>
 <td>store</td>
@@ -4079,7 +4141,7 @@ Syntax: <code>ld.32.gd rd, disp(rs1)</code>; stores take the data register in th
 <li><code>x2</code>: millicode PC</li>
 </ul>
 <hr />
-<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/d06a2be">dsheffie/uisa</a> d06a2be (main).</em></p>
+<p><em>Generated from <a href="https://github.com/dsheffie/uisa/tree/ad5ff57">dsheffie/uisa</a> ad5ff57 (main).</em></p>
 
 
 

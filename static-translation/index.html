@@ -1,0 +1,1714 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A 68040 on an out-of-order core: the uisa micro-op ISA, its millicode and compiler, the core, the wombat33 Quadra 800 on an FPGA, and the q800sim reference simulator.">
+      
+      
+      
+        <link rel="canonical" href="https://dsheffie.github.io/m68k-project/static-translation/">
+      
+      
+        <link rel="prev" href="../finding-uops/">
+      
+      
+        <link rel="next" href="../wombat33/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Lowering m68k and RV32 to uisa - Project m68k</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#lowering-m68k-and-rv32-to-uisa" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Project m68k" class="md-header__button md-logo" aria-label="Project m68k" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Project m68k
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Lowering m68k and RV32 to uisa
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="amber"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="amber"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Project m68k" class="md-nav__button md-logo" aria-label="Project m68k" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 4h12v1h3v2h-3v2h3v2h-3v2h3v2h-3v2h3v2h-3v1H6v-1H3v-2h3v-2H3v-2h3v-2H3V9h3V7H3V5h3zm5 11v3h1v-3zm2 0v3h1v-3zm2 0v3h1v-3z"/></svg>
+
+    </a>
+    Project m68k
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../front-end/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The front end
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../finding-uops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Finding better uops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lowering m68k and RV32 to uisa
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lowering m68k and RV32 to uisa
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-68k-needs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the 68k needs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#picking-the-instructions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Picking the instructions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#is-uisa-denser-than-other-isas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Is uisa denser than other ISAs?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-cant-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it can't do
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wombat33/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    wombat33
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../q800sim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    q800sim
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../human-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Human + AI vs all-AI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../formal-spec/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formal spec
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Formal spec
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formal-spec/background/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Background
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formal-spec/lisp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enough Lisp to read it
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formal-spec/pla/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PLA flow proofs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formal-spec/examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Worked examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../uisa/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    uisa
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    uisa
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uisa/rationale/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design rationale
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uisa/reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uisa/flows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PLA flow coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uisa/ucc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The ucc compiler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-68k-needs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the 68k needs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#picking-the-instructions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Picking the instructions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#is-uisa-denser-than-other-isas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Is uisa denser than other ISAs?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-cant-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it can't do
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="lowering-m68k-and-rv32-to-uisa">Lowering m68k and RV32 to uisa<a class="headerlink" href="#lowering-m68k-and-rv32-to-uisa" title="Permanent link">&para;</a></h1>
+<p>The core normally turns 68k instructions into uops as it fetches them. It can also run
+<a href="../uisa/">uisa</a>, its internal instruction set, straight from memory. So the translation can be
+done ahead of time, by a program that sees all of the code and has as long as it likes.</p>
+<p><a href="https://github.com/dsheffie/uisa/tree/main/rvopt"><code>rvopt</code></a> does that. It takes a linked RV32 or 68k program
+and writes a native uisa one. We wanted to know two things:</p>
+<ul>
+<li>How good a target is uisa for a compiler?</li>
+<li>How much does the 68k's instruction set cost, once the same optimizer has worked on both?</li>
+</ul>
+<p>On CoreMark, a 68k program translated this way takes <strong>40% fewer cycles</strong> than the same program running
+as 68k code on the same core. Starting from RV32 instead of 68k is another 11% better.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>These are experiments on small bare-metal programs, in simulation. A program has to run from
+start to finish on its own, without an operating system or floating point.</p>
+</div>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<figure class="rv-fig" markdown="0">
+<style>
+.md-typeset .rv-fig { margin: 1.5em 0; width: 100%; display: block; overflow-x: auto; }
+.rv-fig svg { width: 100%; min-width: 720px; height: auto; display: block;
+  font-family: var(--md-text-font-family, sans-serif); }
+.rv-fig text { fill: var(--md-default-fg-color); font-size: 12.5px; }
+.rv-fig .t { font-weight: 700; font-size: 13.5px; }
+.rv-fig .s { fill: var(--md-default-fg-color--light); font-size: 12px; }
+.rv-fig .e { text-anchor: end; }
+.rv-fig .m { text-anchor: middle; }
+.rv-fig .box { fill: var(--md-code-bg-color); stroke: var(--md-default-fg-color--light); stroke-width: 1.2; }
+.rv-fig .hot { stroke: var(--md-primary-fg-color); stroke-width: 2; }
+.rv-fig .no2 { stroke-dasharray: 5 4; }
+.rv-fig .g { fill: var(--md-primary-fg-color); }
+.rv-fig .no { fill: none; stroke: var(--md-default-fg-color--lighter); }
+.rv-fig .wire { fill: none; stroke: var(--md-default-fg-color--light); stroke-width: 1.4; marker-end: url(#rv-arr); }
+.rv-fig .head { fill: var(--md-default-fg-color--light); }
+.md-typeset .rv-fig figcaption { max-width: none; font-style: normal; font-size: .7rem;
+  color: var(--md-default-fg-color--light); text-align: left; margin-top: .6em; }
+</style>
+<svg viewBox="0 0 1000 964" role="img" aria-labelledby="rv-t rv-d" xmlns="http://www.w3.org/2000/svg">
+<title id="rv-t">How rvopt works</title>
+<desc id="rv-d">An RV32 or 68k ELF is lifted to one SSA form, run to give each function a gear, optimized with a check after every pass, and turned into uisa.</desc>
+<defs><marker id="rv-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<rect class="box" x="12" y="8" width="320" height="46" rx="6"/>
+<text class="t" x="24" y="28">RV32 ELF</text>
+<text class="s" x="24" y="46">big-endian RV32IM, Zba, Zbb, Zicond</text>
+<rect class="box" x="352" y="8" width="320" height="46" rx="6"/>
+<text class="t" x="364" y="28">68k ELF</text>
+<text class="s" x="364" y="46">-m68040, integer code</text>
+<path class="wire" d="M172 54V74"/>
+<path class="wire" d="M512 54V74"/>
+<rect class="box" x="12" y="76" width="660" height="46" rx="6"/>
+<text class="t" x="24" y="96">elf.cc</text>
+<text class="s" x="24" y="114">functions from the symbol table, code pointers from the relocations</text>
+<path class="wire" d="M172 122V142"/>
+<path class="wire" d="M512 122V142"/>
+<rect class="box" x="12" y="144" width="320" height="62" rx="6"/>
+<text class="t" x="24" y="164">rv64analyzer</text>
+<text class="s" x="24" y="182">decodes each function; builds its control flow</text>
+<text class="s" x="24" y="198">graph and SSA form</text>
+<path class="wire" d="M172 206V226"/>
+<path class="wire" d="M512 206V226"/>
+<rect class="box" x="352" y="144" width="320" height="62" rx="6"/>
+<text class="t" x="364" y="164">lift68k.cc</text>
+<text class="s" x="364" y="182">its own decoder and SSA; condition codes only</text>
+<text class="s" x="364" y="198">where something reads them</text>
+<rect class="box hot" x="12" y="228" width="660" height="46" rx="6"/>
+<text class="t" x="24" y="248">lift.cc</text>
+<text class="s" x="24" y="266">one SSA form for the whole program, with calls joined to their functions; it can be run</text>
+<path class="wire" d="M342 274V294"/>
+<rect class="box" x="12" y="296" width="660" height="76" rx="6"/>
+<text class="t" x="24" y="316">Run it, and give each function a gear</text>
+<rect class="g" x="24" y="330" width="14" height="14" rx="3" fill-opacity="0.22"/>
+<text class="t" x="44" y="342">Gear 0</text>
+<text class="s" x="24" y="361">never ran</text>
+<rect class="g" x="184" y="330" width="14" height="14" rx="3" fill-opacity="0.45"/>
+<text class="t" x="204" y="342">Gear 1</text>
+<text class="s" x="184" y="361">last 0.1% of work</text>
+<rect class="g" x="344" y="330" width="14" height="14" rx="3" fill-opacity="0.7"/>
+<text class="t" x="364" y="342">Gear 2</text>
+<text class="s" x="344" y="361">next 0.9%</text>
+<rect class="g" x="504" y="330" width="14" height="14" rx="3" fill-opacity="1"/>
+<text class="t" x="524" y="342">Gear 3</text>
+<text class="s" x="504" y="361">99% of the work</text>
+<path class="wire" d="M342 372V392"/>
+<rect class="box" x="12" y="394" width="660" height="318" rx="6"/>
+<text class="t" x="24" y="414">Optimize: opt.cc, gf2.cc</text>
+<text class="s" x="24" y="432">Folding, value numbering and known bits run after each pass.</text>
+<text class="t m" x="513" y="432">0</text>
+<text class="t m" x="555" y="432">1</text>
+<text class="t m" x="597" y="432">2</text>
+<text class="t m" x="639" y="432">3</text>
+<text class="s e" x="482" y="432">gear</text>
+<text x="24" y="455">Move stack slots into registers</text>
+<rect class="g" x="496" y="444" width="34" height="13" rx="3" fill-opacity="0.22"/>
+<rect class="g" x="538" y="444" width="34" height="13" rx="3" fill-opacity="0.45"/>
+<rect class="g" x="580" y="444" width="34" height="13" rx="3" fill-opacity="0.7"/>
+<rect class="g" x="622" y="444" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="477">Drop arguments and results nobody reads</text>
+<rect class="g" x="496" y="466" width="34" height="13" rx="3" fill-opacity="0.22"/>
+<rect class="g" x="538" y="466" width="34" height="13" rx="3" fill-opacity="0.45"/>
+<rect class="g" x="580" y="466" width="34" height="13" rx="3" fill-opacity="0.7"/>
+<rect class="g" x="622" y="466" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="499">Pass 68k stack arguments in registers</text>
+<text class="s e" x="482" y="499">68k only</text>
+<rect class="no" x="496" y="488" width="34" height="13" rx="3"/>
+<rect class="g" x="538" y="488" width="34" height="13" rx="3" fill-opacity="0.45"/>
+<rect class="g" x="580" y="488" width="34" height="13" rx="3" fill-opacity="0.7"/>
+<rect class="g" x="622" y="488" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="521">Drop work on bits nobody reads</text>
+<text class="s e" x="482" y="521">not with -g 0</text>
+<rect class="g" x="496" y="510" width="34" height="13" rx="3" fill-opacity="0.22"/>
+<rect class="g" x="538" y="510" width="34" height="13" rx="3" fill-opacity="0.45"/>
+<rect class="g" x="580" y="510" width="34" height="13" rx="3" fill-opacity="0.7"/>
+<rect class="g" x="622" y="510" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="543">Turn CRC-like bit logic into table lookups</text>
+<rect class="no" x="496" y="532" width="34" height="13" rx="3"/>
+<rect class="no" x="538" y="532" width="34" height="13" rx="3"/>
+<rect class="no" x="580" y="532" width="34" height="13" rx="3"/>
+<rect class="g" x="622" y="532" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="565">Remove redundant loads</text>
+<rect class="no" x="496" y="554" width="34" height="13" rx="3"/>
+<rect class="g" x="538" y="554" width="34" height="13" rx="3" fill-opacity="0.45"/>
+<rect class="g" x="580" y="554" width="34" height="13" rx="3" fill-opacity="0.7"/>
+<rect class="g" x="622" y="554" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="587">Inline hot calls, then repeat most of the above</text>
+<rect class="no" x="496" y="576" width="34" height="13" rx="3"/>
+<rect class="no" x="538" y="576" width="34" height="13" rx="3"/>
+<rect class="no" x="580" y="576" width="34" height="13" rx="3"/>
+<rect class="g" x="622" y="576" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="609">Remove redundant loads</text>
+<text class="s e" x="482" y="609">twice</text>
+<rect class="no" x="496" y="598" width="34" height="13" rx="3"/>
+<rect class="g" x="538" y="598" width="34" height="13" rx="3" fill-opacity="0.45"/>
+<rect class="g" x="580" y="598" width="34" height="13" rx="3" fill-opacity="0.7"/>
+<rect class="g" x="622" y="598" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="631">Thread jumps</text>
+<text class="s e" x="482" y="631">twice</text>
+<rect class="no" x="496" y="620" width="34" height="13" rx="3"/>
+<rect class="no" x="538" y="620" width="34" height="13" rx="3"/>
+<rect class="no" x="580" y="620" width="34" height="13" rx="3"/>
+<rect class="g" x="622" y="620" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="653">Turn hard-to-predict branches into selects</text>
+<text class="s e" x="482" y="653">twice</text>
+<rect class="no" x="496" y="642" width="34" height="13" rx="3"/>
+<rect class="no" x="538" y="642" width="34" height="13" rx="3"/>
+<rect class="no" x="580" y="642" width="34" height="13" rx="3"/>
+<rect class="g" x="622" y="642" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="675">Move loop-invariant work out of loops</text>
+<text class="s e" x="482" y="675">twice</text>
+<rect class="no" x="496" y="664" width="34" height="13" rx="3"/>
+<rect class="no" x="538" y="664" width="34" height="13" rx="3"/>
+<rect class="g" x="580" y="664" width="34" height="13" rx="3" fill-opacity="0.7"/>
+<rect class="g" x="622" y="664" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="697">Unroll small loops</text>
+<rect class="no" x="496" y="686" width="34" height="13" rx="3"/>
+<rect class="no" x="538" y="686" width="34" height="13" rx="3"/>
+<rect class="no" x="580" y="686" width="34" height="13" rx="3"/>
+<rect class="g" x="622" y="686" width="34" height="13" rx="3" fill-opacity="1"/>
+<path class="wire" d="M342 712V732"/>
+<rect class="box" x="12" y="734" width="660" height="146" rx="6"/>
+<text class="t" x="24" y="754">Generate uisa: mach.cc</text>
+<text x="24" y="777">Cover the work with uisa instructions</text>
+<rect class="g" x="496" y="766" width="34" height="13" rx="3" fill-opacity="0.22"/>
+<rect class="g" x="538" y="766" width="34" height="13" rx="3" fill-opacity="0.45"/>
+<rect class="g" x="580" y="766" width="34" height="13" rx="3" fill-opacity="0.7"/>
+<rect class="g" x="622" y="766" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="799">Schedule</text>
+<rect class="no" x="496" y="788" width="34" height="13" rx="3"/>
+<rect class="no" x="538" y="788" width="34" height="13" rx="3"/>
+<rect class="g" x="580" y="788" width="34" height="13" rx="3" fill-opacity="0.7"/>
+<rect class="g" x="622" y="788" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="821">Fold pointer steps into loads and stores</text>
+<rect class="no" x="496" y="810" width="34" height="13" rx="3"/>
+<rect class="no" x="538" y="810" width="34" height="13" rx="3"/>
+<rect class="g" x="580" y="810" width="34" height="13" rx="3" fill-opacity="0.7"/>
+<rect class="g" x="622" y="810" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="843">Allocate registers across calls</text>
+<rect class="g" x="496" y="832" width="34" height="13" rx="3" fill-opacity="0.22"/>
+<rect class="g" x="538" y="832" width="34" height="13" rx="3" fill-opacity="0.45"/>
+<rect class="g" x="580" y="832" width="34" height="13" rx="3" fill-opacity="0.7"/>
+<rect class="g" x="622" y="832" width="34" height="13" rx="3" fill-opacity="1"/>
+<text x="24" y="865">Lay out the code</text>
+<rect class="g" x="496" y="854" width="34" height="13" rx="3" fill-opacity="0.22"/>
+<rect class="g" x="538" y="854" width="34" height="13" rx="3" fill-opacity="0.45"/>
+<rect class="g" x="580" y="854" width="34" height="13" rx="3" fill-opacity="0.7"/>
+<rect class="g" x="622" y="854" width="34" height="13" rx="3" fill-opacity="1"/>
+<path class="wire" d="M342 880V900"/>
+<rect class="box" x="12" y="902" width="660" height="46" rx="6"/>
+<text class="t" x="24" y="922">uisa assembly, then asm.py</text>
+<text class="s" x="24" y="940">a memory image for the core, or for uiss</text>
+<rect class="box hot" x="712" y="8" width="276" height="46" rx="6"/>
+<text class="t" x="724" y="28">uisa.yaml</text>
+<text class="s" x="724" y="46">the instruction set's specification</text>
+<path class="wire" d="M862 54V74"/>
+<rect class="box" x="712" y="76" width="276" height="62" rx="6"/>
+<text class="t" x="724" y="96">gen_isa.py</text>
+<text class="s" x="724" y="114">what each operation computes, and what</text>
+<text class="s" x="724" y="130">combined instructions cover</text>
+<path class="wire" d="M792 138V412"/>
+<text class="s" x="802" y="354">operations</text>
+<rect class="box hot" x="712" y="414" width="276" height="94" rx="6"/>
+<text class="t" x="724" y="434">Check after every pass</text>
+<text class="s" x="724" y="452">Run the program again. Its result and</text>
+<text class="s" x="724" y="468">final data must match the original's,</text>
+<text class="s" x="724" y="484">or rvopt stops. The run also updates</text>
+<text class="s" x="724" y="500">the profile.</text>
+<path class="wire" d="M672 444H710"/>
+<path class="wire" d="M712 480H674"/>
+<rect class="box" x="712" y="542" width="276" height="62" rx="6"/>
+<text class="t" x="724" y="562">Too many values to keep?</text>
+<text class="s" x="724" y="580">Start again from the ELF, with nothing</text>
+<text class="s" x="724" y="596">inlined into that function.</text>
+<path class="wire" d="M672 748H752V606"/>
+<text class="s" x="762" y="714">out of registers and spill space</text>
+<path class="wire" d="M988 107H996V773H674"/>
+<text class="s e" x="982" y="767">patterns</text>
+<rect class="box no2" x="712" y="790" width="276" height="62" rx="6"/>
+<text class="t" x="724" y="810">Optional: sketch.py</text>
+<text class="s" x="724" y="828">Z3 looks for shorter sequences, or</text>
+<text class="s" x="724" y="844">proves there are none</text>
+<path class="wire" d="M712 808H674"/>
+<rect class="box" x="712" y="894" width="276" height="62" rx="6"/>
+<text class="t" x="724" y="914">uiss</text>
+<text class="s" x="724" y="932">runs the image on the specification's</text>
+<text class="s" x="724" y="948">own semantics, for the tests</text>
+<path class="wire" d="M672 925H710"/>
+</svg>
+<figcaption>A filled square means the pass runs on functions in that gear. The passes run from top to bottom.</figcaption>
+</figure>
+
+<p><strong>Finding the functions.</strong> <code>elf.cc</code> takes them from the symbol table, and <code>lift.cc</code> lifts them one by one. RV32
+code goes through <a href="https://github.com/dsheffie/rv64analyzer">rv64analyzer</a>, the author's RISC-V trace and binary
+analyzer, which already builds control flow graphs and SSA form. 68k code has its own
+lifter. From there on both use the same passes.</p>
+<p><strong>Gears.</strong> <code>rvopt</code> runs the program first, so it knows where the time goes. The functions that do 99% of the
+work get every optimization. Code that never ran gets little more than a straight translation.</p>
+<p><strong>Checking.</strong> The SSA form can be run too. After each pass the whole program runs again, and its result and
+final data have to match the original's. The finished image is then run on the semantics in uisa's
+specification.</p>
+<p><strong>The stack stays put.</strong> Every frame keeps the size and layout gcc gave it, because a program can
+hold a pointer to anything on its stack. A stack slot only moves to a register if no pointer can
+reach it.</p>
+<p>The author suggested the gears and the fixed stack. Claude wrote <code>rvopt</code>.</p>
+<h2 id="what-the-68k-needs">What the 68k needs<a class="headerlink" href="#what-the-68k-needs" title="Permanent link">&para;</a></h2>
+<p>Most of the optimizer doesn't care where a program came from. Three things are only for 68k code:</p>
+<ul>
+<li><strong>Condition codes.</strong> Nearly every 68k instruction sets the flags, and almost nothing reads them. They are only
+  computed where something does.</li>
+<li><strong>Partial registers.</strong> A byte or word operation keeps the rest of its register, so translated
+  literally it needs a merge. One pass works out, across the whole program, which bits anything ever reads,
+  and drops the merges nobody needs. This is what made 68k code fast: before it, translated
+  CoreMark was barely better than the original.</li>
+<li><strong>Arguments on the stack.</strong> When every caller of a function is known, its arguments are passed in
+  registers.</li>
+</ul>
+<h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
+<p>Scores on the core in simulation, from gcc <code>-O2</code> programs. The gear is the highest one
+allowed.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">CoreMark, from RV32</th>
+<th style="text-align: right;">CoreMark, from 68k</th>
+<th style="text-align: right;">Dhrystone, from RV32</th>
+<th style="text-align: right;">Dhrystone, from 68k</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>68k code, as is</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">2.53</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.91</td>
+</tr>
+<tr>
+<td>Gear 0</td>
+<td style="text-align: right;">3.69</td>
+<td style="text-align: right;">2.33</td>
+<td style="text-align: right;">1.22</td>
+<td style="text-align: right;">0.76</td>
+</tr>
+<tr>
+<td>Gear 1</td>
+<td style="text-align: right;">3.72</td>
+<td style="text-align: right;">3.41</td>
+<td style="text-align: right;">1.22</td>
+<td style="text-align: right;">1.01</td>
+</tr>
+<tr>
+<td>Gear 2</td>
+<td style="text-align: right;">3.88</td>
+<td style="text-align: right;">3.87</td>
+<td style="text-align: right;">1.35</td>
+<td style="text-align: right;">1.20</td>
+</tr>
+<tr>
+<td>Gear 3</td>
+<td style="text-align: right;">4.78</td>
+<td style="text-align: right;">4.24</td>
+<td style="text-align: right;">1.55*</td>
+<td style="text-align: right;">1.31*</td>
+</tr>
+<tr>
+<td>Gear 3, leaving gcc's CRC code alone</td>
+<td style="text-align: right;">4.24</td>
+<td style="text-align: right;">4.04</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+</tbody>
+</table>
+<p>CoreMark is iterations per second per MHz and Dhrystone is DMIPS per MHz. *Gear 3 inlines functions, which Dhrystone's rules don't
+allow. Without inlining it scores 1.35 and 1.20, the same as gear 2.</p>
+<ul>
+<li><strong>The CRC code.</strong> CoreMark computes a lot of CRCs. gcc already turns them into table lookups, but it
+  reverses the bits before and after each one. <code>rvopt</code> works out that the whole sequence is linear and replaces it with
+  better tables. That helps CoreMark far more than it would most programs, so both scores are in the table.</li>
+<li><strong>Straight translation isn't enough.</strong> At gear 0, 68k code is slower than letting the core's own decoder
+  do the work. The gain comes from seeing the whole program.</li>
+<li><strong>68k gets close to RV32.</strong> With gcc's CRC code left alone, the two are within 5% on CoreMark.</li>
+<li><strong>These aren't official scores.</strong> The runs are a few iterations long, and the profile comes from the same
+  data.</li>
+</ul>
+<p>Doom is a bigger test. This is three frames of its demo, in millions of cycles:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">From RV32</th>
+<th style="text-align: right;">From 68k</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>68k code, as is</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">33.4</td>
+</tr>
+<tr>
+<td>Gear 0</td>
+<td style="text-align: right;">25.1</td>
+<td style="text-align: right;">32.6</td>
+</tr>
+<tr>
+<td>Gear 1</td>
+<td style="text-align: right;">25.1</td>
+<td style="text-align: right;">31.6</td>
+</tr>
+<tr>
+<td>Gear 2</td>
+<td style="text-align: right;">23.5</td>
+<td style="text-align: right;">26.8</td>
+</tr>
+<tr>
+<td>Gear 3</td>
+<td style="text-align: right;">23.0</td>
+<td style="text-align: right;">26.4</td>
+</tr>
+</tbody>
+</table>
+<p>The final memory is right at every gear. Most of the gain from 68k code comes at gear 2, and
+gear 3 adds little.</p>
+<h3 id="picking-the-instructions">Picking the instructions<a class="headerlink" href="#picking-the-instructions" title="Permanent link">&para;</a></h3>
+<p><code>rvopt</code> can choose uisa instructions in three ways, which makes it a place to try the ideas in <a href="../finding-uops/">Finding better
+uops</a>. CoreMark at gear 3, from RV32:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th style="text-align: right;">CoreMark/MHz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One instruction for each simple operation</td>
+<td style="text-align: right;">4.32</td>
+</tr>
+<tr>
+<td>Cover the operations with the largest instructions that fit</td>
+<td style="text-align: right;">4.40</td>
+</tr>
+<tr>
+<td>+ pointer updates folded into loads and stores</td>
+<td style="text-align: right;">4.78</td>
+</tr>
+<tr>
+<td>+ sequences found by sketching</td>
+<td style="text-align: right;">4.78</td>
+</tr>
+</tbody>
+</table>
+<p>Sketching asks a solver for something shorter than the covering found, or a proof that there is nothing
+shorter. On this program it removes 0.2% of the instructions and no cycles.</p>
+<h2 id="is-uisa-denser-than-other-isas">Is uisa denser than other ISAs?<a class="headerlink" href="#is-uisa-denser-than-other-isas" title="Permanent link">&para;</a></h2>
+<p>Not by much. We expected more, since uisa has shift-and-add, bit fields, compare-and-branch, and loads and
+stores that update their base register. PA-RISC has most of those too, which is why it is in
+the table. These are instructions executed by the same C programs at <code>-O2</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">CoreMark, LLVM</th>
+<th style="text-align: right;">Dhrystone, LLVM</th>
+<th style="text-align: right;">CoreMark, gcc</th>
+<th style="text-align: right;">Dhrystone, gcc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AArch64</td>
+<td style="text-align: right;">286,046</td>
+<td style="text-align: right;">428</td>
+<td style="text-align: right;">308,431</td>
+<td style="text-align: right;">425</td>
+</tr>
+<tr>
+<td><strong>uisa</strong></td>
+<td style="text-align: right;"><strong>295,946</strong></td>
+<td style="text-align: right;"><strong>687</strong></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td>RV32 with Zba, Zbb, Zicond</td>
+<td style="text-align: right;">301,030</td>
+<td style="text-align: right;">737</td>
+<td style="text-align: right;">294,894</td>
+<td style="text-align: right;">469</td>
+</tr>
+<tr>
+<td>PowerPC, 32-bit</td>
+<td style="text-align: right;">311,692</td>
+<td style="text-align: right;">617</td>
+<td style="text-align: right;">311,877</td>
+<td style="text-align: right;">726</td>
+</tr>
+<tr>
+<td>x32 (amd64 with 32-bit pointers)</td>
+<td style="text-align: right;">326,315</td>
+<td style="text-align: right;">473</td>
+<td style="text-align: right;">323,927</td>
+<td style="text-align: right;">483</td>
+</tr>
+<tr>
+<td>amd64</td>
+<td style="text-align: right;">341,740</td>
+<td style="text-align: right;">475</td>
+<td style="text-align: right;">341,098</td>
+<td style="text-align: right;">487</td>
+</tr>
+<tr>
+<td>MIPS32r2</td>
+<td style="text-align: right;">346,122</td>
+<td style="text-align: right;">566</td>
+<td style="text-align: right;">314,096</td>
+<td style="text-align: right;">542</td>
+</tr>
+<tr>
+<td>PA-RISC 2.0, 32-bit</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">374,873</td>
+<td style="text-align: right;">572</td>
+</tr>
+<tr>
+<td>Alpha (EV67)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">402,601</td>
+<td style="text-align: right;">648</td>
+</tr>
+</tbody>
+</table>
+<p>CoreMark is per iteration and Dhrystone is per run. An amd64 instruction can load and compute at once, so its count isn't
+like for like.</p>
+<ul>
+<li><strong>Everything was built the same way.</strong> One version of LLVM (23.1.8) compiled the whole LLVM column. Neither compiler
+  was allowed to turn CRCs into tables, and LLVM's loop unrolling and vectorizing were off. uisa executes 2% fewer
+  instructions than RV32 on CoreMark and 7% fewer on Dhrystone. Its LLVM port is our own and isn't published yet.</li>
+<li><strong>Compiler settings matter more than the ISA.</strong> With its usual settings, our port needs 224,611 instructions for a
+  CoreMark iteration, 24% fewer than in the table. All of that is CRC tables and unrolled loops.</li>
+<li><strong>PA-RISC pays for multiplication.</strong> It multiplies integers in the floating-point unit, so gcc moves the
+  values there and back through memory. That is about 70,000 of the 80,000 instructions it executes beyond RV32.</li>
+<li><strong>Alpha pays for small data.</strong> Its registers are 64 bits wide and CoreMark's data is mostly 16. Instructions that only
+  widen or trim values (<code>zapnot</code> and <code>sextw</code>) are 12% of the total, and separate compares before branches are
+  another 7%.</li>
+<li><strong>AArch64's load and store pairs hardly matter here.</strong> They are under 0.5% of its CoreMark instructions. Its
+  multiply-add, which uisa doesn't have, is about 2%.</li>
+<li><strong>Dhrystone mostly measures copying.</strong> Our simple library copies strings a byte at a time. What a compiler
+  makes of that, and of Dhrystone's structure copies, decides the score.</li>
+<li><strong>gcc versions differ a little:</strong> 15.2 for RV32, 14.2 for MIPS, and 16.2 for the rest.</li>
+</ul>
+<p>Code size at <code>-Os</code>, in bytes:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">CoreMark, LLVM</th>
+<th style="text-align: right;">Dhrystone, LLVM</th>
+<th style="text-align: right;">CoreMark, gcc</th>
+<th style="text-align: right;">Dhrystone, gcc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RV32 with compressed instructions</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">4,730</td>
+<td style="text-align: right;">2,170</td>
+</tr>
+<tr>
+<td>amd64</td>
+<td style="text-align: right;">5,364</td>
+<td style="text-align: right;">2,282</td>
+<td style="text-align: right;">4,801</td>
+<td style="text-align: right;">2,071</td>
+</tr>
+<tr>
+<td>AArch64</td>
+<td style="text-align: right;">6,108</td>
+<td style="text-align: right;">2,396</td>
+<td style="text-align: right;">5,692</td>
+<td style="text-align: right;">2,148</td>
+</tr>
+<tr>
+<td><strong>uisa</strong></td>
+<td style="text-align: right;"><strong>6,772</strong></td>
+<td style="text-align: right;"><strong>2,568</strong></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td>RV32</td>
+<td style="text-align: right;">7,114</td>
+<td style="text-align: right;">2,900</td>
+<td style="text-align: right;">6,536</td>
+<td style="text-align: right;">2,656</td>
+</tr>
+<tr>
+<td>MIPS32r2</td>
+<td style="text-align: right;">7,560</td>
+<td style="text-align: right;">2,648</td>
+<td style="text-align: right;">6,612</td>
+<td style="text-align: right;">2,364</td>
+</tr>
+<tr>
+<td>PowerPC, 32-bit</td>
+<td style="text-align: right;">7,680</td>
+<td style="text-align: right;">2,780</td>
+<td style="text-align: right;">6,152</td>
+<td style="text-align: right;">2,612</td>
+</tr>
+<tr>
+<td>PA-RISC 2.0</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">6,832</td>
+<td style="text-align: right;">2,452</td>
+</tr>
+<tr>
+<td>Alpha (EV67)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">8,092</td>
+<td style="text-align: right;">3,560</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-it-cant-do">What it can't do<a class="headerlink" href="#what-it-cant-do" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Programs need their symbols and relocations, since that is how <code>rvopt</code> finds functions and tells pointers from
+  numbers.</li>
+<li>No floating point, <code>longjmp</code>, interrupts or devices.</li>
+<li>It refuses a program it can't follow, and says why. 68k code it can't translate becomes a stop, which only
+  matters if the program gets there.</li>
+</ul>
+<p>The <a href="https://github.com/dsheffie/uisa/blob/main/rvopt/README.md">README</a> has the details, and how to run it.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.indexes", "navigation.tracking", "toc.follow", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
