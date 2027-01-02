@@ -464,6 +464,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Is uisa denser than other ISAs?">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#an-aside-the-8-bit-loop-counter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An aside: the 8-bit loop counter
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1039,6 +1056,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Is uisa denser than other ISAs?">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#an-aside-the-8-bit-loop-counter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An aside: the 8-bit loop counter
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1465,9 +1499,9 @@ uops</a>. CoreMark at gear 3, from RV32:</p>
 <p>Sketching asks a solver for something shorter than the covering found, or a proof that there is nothing
 shorter. On this program it removes 0.2% of the instructions and no cycles.</p>
 <h2 id="is-uisa-denser-than-other-isas">Is uisa denser than other ISAs?<a class="headerlink" href="#is-uisa-denser-than-other-isas" title="Permanent link">&para;</a></h2>
-<p>Not by much. We expected more, since uisa has shift-and-add, bit fields, compare-and-branch, and loads and
-stores that update their base register. PA-RISC has most of those too, which is why it is in
-the table. These are instructions executed by the same C programs at <code>-O2</code>:</p>
+<p>A little. uisa has shift-and-add, bit fields, compare-and-branch, and loads and stores that update their base
+register. PA-RISC has most of those too, which is why it is in the table. These are instructions executed by
+the same C programs at <code>-O2</code>:</p>
 <table>
 <thead>
 <tr>
@@ -1480,18 +1514,18 @@ the table. These are instructions executed by the same C programs at <code>-O2</
 </thead>
 <tbody>
 <tr>
+<td><strong>uisa</strong></td>
+<td style="text-align: right;"><strong>278,015</strong></td>
+<td style="text-align: right;"><strong>393</strong></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
 <td>AArch64</td>
 <td style="text-align: right;">286,046</td>
 <td style="text-align: right;">428</td>
 <td style="text-align: right;">308,431</td>
 <td style="text-align: right;">425</td>
-</tr>
-<tr>
-<td><strong>uisa</strong></td>
-<td style="text-align: right;"><strong>295,946</strong></td>
-<td style="text-align: right;"><strong>687</strong></td>
-<td style="text-align: right;"></td>
-<td style="text-align: right;"></td>
 </tr>
 <tr>
 <td>RV32 with Zba, Zbb, Zicond</td>
@@ -1548,10 +1582,14 @@ the table. These are instructions executed by the same C programs at <code>-O2</
 like for like.</p>
 <ul>
 <li><strong>Everything was built the same way.</strong> One version of LLVM (23.1.8) compiled the whole LLVM column. Neither compiler
-  was allowed to turn CRCs into tables, and LLVM's loop unrolling and vectorizing were off. uisa executes 2% fewer
-  instructions than RV32 on CoreMark and 7% fewer on Dhrystone. Its LLVM port is our own and isn't published yet.</li>
-<li><strong>Compiler settings matter more than the ISA.</strong> With its usual settings, our port needs 224,611 instructions for a
-  CoreMark iteration, 24% fewer than in the table. All of that is CRC tables and unrolled loops.</li>
+  was allowed to turn CRCs into tables, and LLVM's loop unrolling and vectorizing were off. uisa's LLVM port is our own
+  and isn't published yet.</li>
+<li><strong>We tuned only uisa.</strong> Its port first needed 295,946 and 687 instructions, more than AArch64. We then looked at where these two
+  programs lost ground and fixed it. None of the fixes looks for CoreMark or Dhrystone, but the other ISAs
+  didn't get the same attention.</li>
+<li><strong>One fix is a pass of its own.</strong> See <a href="#an-aside-the-8-bit-loop-counter">below</a>.</li>
+<li><strong>Compiler settings matter more than the ISA.</strong> With its usual settings, our port needs 221,915 instructions for a
+  CoreMark iteration, 20% fewer than in the table. All of that is CRC tables and unrolled loops.</li>
 <li><strong>PA-RISC pays for multiplication.</strong> It multiplies integers in the floating-point unit, so gcc moves the
   values there and back through memory. That is about 70,000 of the 80,000 instructions it executes beyond RV32.</li>
 <li><strong>Alpha pays for small data.</strong> Its registers are 64 bits wide and CoreMark's data is mostly 16. Instructions that only
@@ -1560,7 +1598,8 @@ like for like.</p>
 <li><strong>AArch64's load and store pairs hardly matter here.</strong> They are under 0.5% of its CoreMark instructions. Its
   multiply-add, which uisa doesn't have, is about 2%.</li>
 <li><strong>Dhrystone mostly measures copying.</strong> Our simple library copies strings a byte at a time. What a compiler
-  makes of that, and of Dhrystone's structure copies, decides the score.</li>
+  makes of that, and of a 48-byte structure copy, decides the score. Copying the structure inline
+  instead of calling the library was most of uisa's gain.</li>
 <li><strong>gcc versions differ a little:</strong> 15.2 for RV32, 14.2 for MIPS, and 16.2 for the rest.</li>
 </ul>
 <p>Code size at <code>-Os</code>, in bytes:</p>
@@ -1598,8 +1637,8 @@ like for like.</p>
 </tr>
 <tr>
 <td><strong>uisa</strong></td>
-<td style="text-align: right;"><strong>6,772</strong></td>
-<td style="text-align: right;"><strong>2,568</strong></td>
+<td style="text-align: right;"><strong>6,712</strong></td>
+<td style="text-align: right;"><strong>2,560</strong></td>
 <td style="text-align: right;"></td>
 <td style="text-align: right;"></td>
 </tr>
@@ -1640,6 +1679,33 @@ like for like.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="an-aside-the-8-bit-loop-counter">An aside: the 8-bit loop counter<a class="headerlink" href="#an-aside-the-8-bit-loop-counter" title="Permanent link">&para;</a></h3>
+<p>CoreMark's CRC loop runs eight times and counts with an 8-bit variable. Without the fix, LLVM spends these three
+uisa instructions on the counter, where <code>x13</code> holds 7:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>mv    x15, x14       # keep the old i
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>addi  x14, x15, 1    # i + 1
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>b.ltu x15, x13, top  # was the old i below 7?
+</code></pre></div>
+<p>The old and new values of <code>i</code> are live at the same time, so they need two registers and a move. Asking whether
+the <em>new</em> value is below 8 is the same question, and then one register is enough:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>addi  x14, x14, 1
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>b.ltu x14, x13, top  # x13 is now 8
+</code></pre></div>
+<p>AArch64 never has this problem. It compares before it adds, and the answer waits in the flags. But that compare is an
+instruction of its own, so its loop ends in three instructions and ours now ends in two. gcc sidesteps it on MIPS and
+Alpha by counting down to zero.</p>
+<p>LLVM knows the trick too. Its loop strength reduction pass rewrites the test for this very reason. But it only considers
+counters as wide as a native register, so it passes over this one, and RISC-V gets the same
+extra move. Declare the counter as an <code>int</code> and RISC-V's move is gone. A later pass does widen the
+counter to 32 bits, but by then loop strength reduction has already run.</p>
+<p>So Claude added a small custom pass that runs after the widening. The catch is overflow. If <code>i</code> could be the largest
+32-bit number, <code>i + 1</code> would wrap to 0 and the new test would give the wrong answer. LLVM marks the add as one that
+doesn't overflow, and Claude's first version trusted that. It was a mistake: the mark allows an
+overflow as long as nobody uses the result, and the new test uses it. The final version asks LLVM's
+scalar evolution analysis for the range of <code>i</code>, and leaves the loop alone unless that proves the add can't
+wrap. Here it's 0 to 7.</p>
+<p>This saves one instruction per bit of CRC, 4,672 in each CoreMark iteration. That is more than half of uisa's lead over
+AArch64.</p>
 <h2 id="what-it-cant-do">What it can't do<a class="headerlink" href="#what-it-cant-do" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Programs need their symbols and relocations, since that is how <code>rvopt</code> finds functions and tells pointers from
